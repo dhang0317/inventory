@@ -127,6 +127,13 @@
             class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
         </div>
 
+        <!-- 5. 自訂圖示（選填） -->
+        <div>
+          <label for="iconInput" class="block text-xs font-medium text-zinc-400 mb-1.5">自訂圖示（選填，可輸入 Emoji 或圖片網址，留空自動抓取）</label>
+          <input id="iconInput" type="text" placeholder="例如：📚 或 https://.../icon.png"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
+        </div>
+
         <!-- 送出按鈕 -->
         <div class="pt-2 flex items-center justify-end gap-2">
           <button id="cancelModalBtn" type="button"
@@ -303,10 +310,21 @@
       return sources;
     }
 
-    // 建立自動抓取網站 Icon 的元素（載入成功前先顯示首字母，避免破圖閃爍）
+    // 建立自動抓取網站 Icon 的元素（支援自訂 Emoji / 圖片網址，載入成功前先顯示首字母）
     function createAppIconElement(app) {
       const wrapper = document.createElement('div');
       wrapper.className = 'relative w-14 h-14 rounded-2xl bg-[#1A1A1A] border border-[#262626] flex items-center justify-center overflow-hidden shrink-0';
+
+      const customIcon = (app.icon || '').trim();
+      const isCustomUrl = /^https?:\/\/|^data:image\//i.test(customIcon);
+
+      if (customIcon && !isCustomUrl) {
+        const emojiSpan = document.createElement('span');
+        emojiSpan.className = 'text-2xl leading-none select-none';
+        emojiSpan.textContent = customIcon;
+        wrapper.appendChild(emojiSpan);
+        return wrapper;
+      }
 
       const fallbackLetter = (app.name || 'A').trim().charAt(0).toUpperCase();
       const letterSpan = document.createElement('span');
@@ -314,7 +332,9 @@
       letterSpan.textContent = fallbackLetter;
       wrapper.appendChild(letterSpan);
 
-      const sources = getIconSources(app);
+      const sources = isCustomUrl
+        ? [{ url: customIcon, isFallbackService: false }, ...getIconSources(app)]
+        : getIconSources(app);
       if (sources.length === 0) {
         return wrapper;
       }
@@ -550,6 +570,7 @@
     const urlInput = document.getElementById('urlInput');
     const categoryInput = document.getElementById('categoryInput');
     const noteInput = document.getElementById('noteInput');
+    const iconInput = document.getElementById('iconInput');
 
     function openAddModal() {
       document.getElementById('modalTitle').textContent = '新增 App';
@@ -572,6 +593,7 @@
       urlInput.value = app.url || '';
       categoryInput.value = app.category || '';
       noteInput.value = app.note || '';
+      iconInput.value = app.icon || '';
       appModal.classList.remove('hidden');
       appModal.classList.add('flex');
     }
@@ -590,6 +612,7 @@
       const urlVal = normalizeUrl(urlInput.value);
       const categoryVal = categoryInput.value.trim();
       const noteVal = noteInput.value.trim();
+      const iconVal = iconInput.value.trim();
 
       if (!nameVal || !urlVal) return;
 
@@ -601,6 +624,7 @@
         url: urlVal,
         category: categoryVal,
         note: noteVal,
+        icon: iconVal,
         order: existing && typeof existing.order === 'number' ? existing.order : minOrder - 1,
         createdAt: existing?.createdAt || Date.now()
       };
