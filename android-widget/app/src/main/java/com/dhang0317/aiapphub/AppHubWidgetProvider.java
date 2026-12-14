@@ -13,6 +13,7 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_REFRESH = "com.dhang0317.aiapphub.ACTION_REFRESH";
     public static final String ACTION_OPEN_URL = "com.dhang0317.aiapphub.ACTION_OPEN_URL";
     public static final String EXTRA_URL = "extra_url";
+    public static final String EXTRA_CATEGORY = "extra_category";
     public static final String EXTRA_MODE = "extra_mode";
 
     public static final String MODE_LIST = "list";
@@ -32,6 +33,7 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+        StudyReminderManager.scheduleDailyReminder(context);
         for (int appWidgetId : appWidgetIds) {
             updateAppWidget(context, appWidgetManager, appWidgetId, getLayoutRes(), getWidgetMode(), getClass());
         }
@@ -46,6 +48,10 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
             refreshAllWidgets(context);
         } else if (ACTION_OPEN_URL.equals(action)) {
             String url = intent.getStringExtra(EXTRA_URL);
+            String category = intent.getStringExtra(EXTRA_CATEGORY);
+            if (category != null && category.contains("學習")) {
+                StudyReminderManager.markStudiedToday(context);
+            }
             if (url == null || url.isEmpty()) {
                 url = FirestoreClient.HUB_URL;
             }

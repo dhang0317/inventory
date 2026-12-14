@@ -113,6 +113,7 @@ public class AppHubWidgetService extends RemoteViewsService {
 
             Intent fillIn = new Intent();
             fillIn.putExtra(AppHubWidgetProvider.EXTRA_URL, item.url);
+            fillIn.putExtra(AppHubWidgetProvider.EXTRA_CATEGORY, item.category);
             rv.setOnClickFillInIntent(R.id.item_root, fillIn);
             return rv;
         }
