@@ -239,110 +239,127 @@
       }
     }
 
-    // 產生網站真實 Icon 候選清單（直連常見高解析檔名 + Favicon 服務多重備援）
+    // 產生網站真實 Icon 候選清單（支援子路徑如 github.io/repo、根目錄與多組 Favicon 服務備援）
     function getIconSources(app) {
       const fullUrl = normalizeUrl(app.url);
       if (!fullUrl) return [];
 
       const sources = [];
+      const seen = new Set();
+      const pushUnique = (url, isFallbackService = false) => {
+        if (!url || seen.has(url)) return;
+        seen.add(url);
+        sources.push({ url, isFallbackService });
+      };
+
       try {
         const u = new URL(fullUrl);
         const origin = u.origin;
         const hostname = u.hostname;
 
-        // 1. 若部署於子路徑（例如 username.github.io/my-app/），優先嘗試子路徑下的自有圖示
+        // 1. 若部署於子路徑（例如 username.github.io/my-app 或 /my-app/），正確保留子路徑
         const pathname = u.pathname || '/';
         if (pathname !== '/' && pathname.length > 1) {
-          const basePath = pathname.endsWith('/')
-            ? pathname.slice(0, -1)
-            : pathname.replace(/\/[^/]+$/, '');
+          let basePath = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+          // 若最後一段是檔案名稱（含副檔名如 index.html），才去掉最後一段
+          if (/\/[^/]+\.[a-z0-9]+$/i.test(basePath)) {
+            basePath = basePath.replace(/\/[^/]+$/, '');
+          }
           if (basePath && basePath !== '/') {
             const subBase = `${origin}${basePath}`;
-            sources.push({ url: `${subBase}/apple-touch-icon.png`, isFallbackService: false });
-            sources.push({ url: `${subBase}/icon.svg`, isFallbackService: false });
-            sources.push({ url: `${subBase}/icon.png`, isFallbackService: false });
-            sources.push({ url: `${subBase}/favicon.svg`, isFallbackService: false });
-            sources.push({ url: `${subBase}/favicon.ico`, isFallbackService: false });
+            pushUnique(`${subBase}/apple-touch-icon.png`);
+            pushUnique(`${subBase}/icon.svg`);
+            pushUnique(`${subBase}/icon.png`);
+            pushUnique(`${subBase}/favicon.svg`);
+            pushUnique(`${subBase}/favicon.png`);
+            pushUnique(`${subBase}/favicon.ico`);
           }
         }
 
-        // 2. 優先直連網站根目錄常見高畫質圖示（設計師自訂的 icon 通常放於此）
-        sources.push({ url: `${origin}/apple-touch-icon.png`, isFallbackService: false });
-        sources.push({ url: `${origin}/icon.svg`, isFallbackService: false });
-        sources.push({ url: `${origin}/icon.png`, isFallbackService: false });
-        sources.push({ url: `${origin}/favicon.svg`, isFallbackService: false });
-        sources.push({ url: `${origin}/favicon.png`, isFallbackService: false });
-        sources.push({ url: `${origin}/favicon.ico`, isFallbackService: false });
+        // 2. 優先使用 Google 高解析 Favicon 服務（支援完整網址與網域，速度快且不怕 CORS/404 連鎖等待）
+        pushUnique(
+          `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(fullUrl)}&sz=128`,
+          true
+        );
 
-        // 3. Google 高解析 Favicon 服務（若為 16x16 預設地球圖會在 onload 跳過，並暫存作最後備援）
-        sources.push({
-          url: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=128`,
-          isFallbackService: true
-        });
+        // 3. 網站根目錄常見高畫質圖示
+        pushUnique(`${origin}/apple-touch-icon.png`);
+        pushUnique(`${origin}/icon.svg`);
+        pushUnique(`${origin}/icon.png`);
+        pushUnique(`${origin}/favicon.svg`);
+        pushUnique(`${origin}/favicon.png`);
+        pushUnique(`${origin}/favicon.ico`);
 
         // 4. DuckDuckGo 圖示服務
-        sources.push({
-          url: `https://icons.duckduckgo.com/ip3/${encodeURIComponent(hostname)}.ico`,
-          isFallbackService: false
-        });
+        pushUnique(`https://icons.duckduckgo.com/ip3/${encodeURIComponent(hostname)}.ico`);
       } catch (e) {
         // 無效網址時忽略
       }
       return sources;
     }
 
-    // 建立自動抓取網站 Icon 的元素（純 img onload/onerror 鏈式切換，絕不使用 canvas 避免跨域安全錯誤）
+    // 建立自動抓取網站 Icon 的元素（載入成功前先顯示首字母，避免破圖閃爍）
     function createAppIconElement(app) {
       const wrapper = document.createElement('div');
-      wrapper.className = 'w-11 h-11 rounded-xl bg-[#1A1A1A] border border-[#262626] flex items-center justify-center overflow-hidden shrink-0';
+      wrapper.className = 'relative w-11 h-11 rounded-xl bg-[#1A1A1A] border border-[#262626] flex items-center justify-center overflow-hidden shrink-0';
+
+      const fallbackLetter = (app.name || 'A').trim().charAt(0).toUpperCase();
+      const letterSpan = document.createElement('span');
+      letterSpan.className = 'text-sm font-semibold text-zinc-400';
+      letterSpan.textContent = fallbackLetter;
+      wrapper.appendChild(letterSpan);
 
       const sources = getIconSources(app);
-      const fallbackLetter = (app.name || 'A').trim().charAt(0).toUpperCase();
-
-      const renderLetterFallback = () => {
-        wrapper.textContent = '';
-        const span = document.createElement('span');
-        span.className = 'text-sm font-semibold text-zinc-400';
-        span.textContent = fallbackLetter;
-        wrapper.appendChild(span);
-      };
-
       if (sources.length === 0) {
-        renderLetterFallback();
         return wrapper;
       }
 
       const img = document.createElement('img');
-      img.alt = app.name || 'App Icon';
-      img.className = 'w-7 h-7 object-contain rounded';
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.decoding = 'async';
+      img.className = 'w-7 h-7 object-contain rounded hidden';
 
       let index = 0;
       let lowResBackup = null;
+
+      const showImage = () => {
+        letterSpan.classList.add('hidden');
+        img.classList.remove('hidden');
+      };
+
+      const showFallback = () => {
+        img.classList.add('hidden');
+        letterSpan.classList.remove('hidden');
+      };
 
       const tryNext = () => {
         index++;
         if (index < sources.length) {
           img.src = sources[index].url;
         } else if (lowResBackup) {
-          img.onload = null;
-          img.onerror = renderLetterFallback;
+          img.onload = showImage;
+          img.onerror = showFallback;
           img.src = lowResBackup;
         } else {
-          renderLetterFallback();
+          showFallback();
         }
       };
 
       img.onload = () => {
         const current = sources[index];
-        // 若備援服務回傳 <= 16px 的通用地球圖示，先暫存並繼續嘗試下一個來源
+        const isSvg = current && /\.svg(\?|$)/i.test(current.url);
+        // 若 Google Favicon 回傳 <= 16px 的通用地球圖示，先暫存並繼續嘗試網站自有圖示
         if (current && current.isFallbackService && img.naturalWidth > 0 && img.naturalWidth <= 16) {
           lowResBackup = current.url;
           tryNext();
           return;
         }
-        if (img.naturalWidth === 0) {
+        if (!isSvg && img.naturalWidth === 0) {
           tryNext();
+          return;
         }
+        showImage();
       };
 
       img.onerror = () => {
