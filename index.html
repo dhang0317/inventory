@@ -8,6 +8,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <meta name="theme-color" content="#000000">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -31,6 +32,14 @@
     }
     .modal-panel {
       animation: fadeIn 0.16s ease-out forwards;
+    }
+    .drag-ghost {
+      opacity: 0.35;
+      border-color: #71717a !important;
+    }
+    .drag-chosen {
+      border-color: #a1a1aa !important;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
     }
   </style>
 </head>
@@ -147,7 +156,8 @@
       doc,
       setDoc,
       deleteDoc,
-      onSnapshot
+      onSnapshot,
+      writeBatch
     } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 
     const firebaseConfig = {
@@ -429,14 +439,27 @@
 
         // 外層卡片容器（純黑背景上的 #111111 卡片與 #262626 細框線）
         const card = document.createElement('div');
+        card.dataset.id = app.id;
         card.className = 'group relative rounded-2xl bg-[#111111] hover:bg-[#18181b] border border-[#262626] hover:border-zinc-600 transition';
+
+        // 左側拖曳把手（支援電腦滑鼠與手機/平板觸控排序，不影響點擊卡片開啟連結）
+        const dragHandle = document.createElement('button');
+        dragHandle.type = 'button';
+        dragHandle.title = '拖曳排序';
+        dragHandle.setAttribute('aria-label', '拖曳排序');
+        dragHandle.className = 'drag-handle absolute left-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-zinc-600 hover:text-zinc-300 cursor-grab active:cursor-grabbing touch-none transition';
+        dragHandle.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="3.5" r="1.25"/><circle cx="10.5" cy="3.5" r="1.25"/><circle cx="5.5" cy="8" r="1.25"/><circle cx="10.5" cy="8" r="1.25"/><circle cx="5.5" cy="12.5" r="1.25"/><circle cx="10.5" cy="12.5" r="1.25"/></svg>';
+        dragHandle.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        });
 
         // 主體為標準語意化 <a> 超連結，Safari / iPadOS / 任何瀏覽器點擊都會直接開啟
         const link = document.createElement('a');
         link.href = targetUrl;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.className = 'flex items-center gap-3.5 p-4 pr-24 rounded-2xl focus:outline-none focus:ring-2 focus:ring-zinc-600';
+        link.className = 'flex items-center gap-3.5 py-4 pl-9 pr-24 rounded-2xl focus:outline-none focus:ring-2 focus:ring-zinc-600';
 
         // 左側：自動抓取的網站真實 Icon
         const iconEl = createAppIconElement(app);
@@ -490,6 +513,7 @@
         actionsDiv.appendChild(editBtn);
         actionsDiv.appendChild(delBtn);
 
+        card.appendChild(dragHandle);
         card.appendChild(link);
         card.appendChild(actionsDiv);
         appGrid.appendChild(card);
@@ -549,11 +573,13 @@
 
       const existing = id ? apps.find(a => a.id === id) : null;
       const docId = id || ('app-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+      const minOrder = apps.reduce((min, a) => (typeof a.order === 'number' && a.order < min ? a.order : min), 0);
       const itemData = {
         name: nameVal,
         url: urlVal,
         category: categoryVal,
         note: noteVal,
+        order: existing && typeof existing.order === 'number' ? existing.order : minOrder - 1,
         createdAt: existing?.createdAt || Date.now()
       };
 
@@ -584,6 +610,63 @@
     }
 
     appForm.addEventListener('submit', handleFormSubmit);
+
+    // ================= 拖曳排序（支援滑鼠與觸控，並同步至 Firestore） =================
+    async function persistOrder() {
+      apps.forEach((app, idx) => {
+        app.order = idx;
+      });
+      saveLocalCache();
+
+      if (!cloudAvailable) return;
+      try {
+        setSyncStatus('儲存排序中...', 'neutral');
+        const batch = writeBatch(db);
+        apps.forEach((app, idx) => {
+          batch.set(doc(db, 'apps', app.id), { order: idx }, { merge: true });
+        });
+        await batch.commit();
+        setSyncStatus('雲端已同步', 'ok');
+      } catch (err) {
+        console.error('Firestore 排序同步失敗:', err);
+        setSyncStatus('離線模式', 'warn');
+      }
+    }
+
+    function initSortable() {
+      const appGrid = document.getElementById('appGrid');
+      if (!appGrid || typeof window.Sortable === 'undefined') return;
+
+      window.Sortable.create(appGrid, {
+        animation: 180,
+        handle: '.drag-handle',
+        ghostClass: 'drag-ghost',
+        chosenClass: 'drag-chosen',
+        onEnd: () => {
+          const orderedIds = Array.from(appGrid.children)
+            .map((el) => el.dataset.id)
+            .filter(Boolean);
+          if (orderedIds.length === 0) return;
+
+          if (activeCategory === '全部') {
+            const byId = new Map(apps.map((a) => [a.id, a]));
+            const reordered = orderedIds.map((id) => byId.get(id)).filter(Boolean);
+            apps.forEach((a) => {
+              if (!orderedIds.includes(a.id)) reordered.push(a);
+            });
+            apps = reordered;
+          } else {
+            // 僅在目前分類的原有槽位中重新排列
+            const byId = new Map(apps.map((a) => [a.id, a]));
+            const orderedSet = new Set(orderedIds);
+            let cursor = 0;
+            apps = apps.map((a) => (orderedSet.has(a.id) ? byId.get(orderedIds[cursor++]) : a));
+          }
+
+          persistOrder();
+        }
+      });
+    }
 
     // 自訂刪除確認視窗（不使用原生 confirm()）
     function openDeleteConfirm(id) {
@@ -651,9 +734,22 @@
       }
     });
 
+    function sortApps(list) {
+      return list.sort((a, b) => {
+        const hasA = typeof a.order === 'number';
+        const hasB = typeof b.order === 'number';
+        if (hasA && hasB && a.order !== b.order) return a.order - b.order;
+        if (hasA !== hasB) return hasA ? -1 : 1;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+    }
+
     // 初始化：先顯示本地快取，再監聽 Firestore 即時同步
     function init() {
+      initSortable();
+
       if (loadLocalCache()) {
+        apps = sortApps(apps);
         renderCategories();
         renderGrid();
       }
@@ -662,9 +758,7 @@
         appsCollection,
         (snapshot) => {
           cloudAvailable = true;
-          apps = snapshot.docs
-            .map((d) => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          apps = sortApps(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
 
           saveLocalCache();
           renderCategories();
