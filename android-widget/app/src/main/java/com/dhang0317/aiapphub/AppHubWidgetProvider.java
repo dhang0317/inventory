@@ -13,11 +13,25 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
     public static final String ACTION_REFRESH = "com.dhang0317.aiapphub.ACTION_REFRESH";
     public static final String ACTION_OPEN_URL = "com.dhang0317.aiapphub.ACTION_OPEN_URL";
     public static final String EXTRA_URL = "extra_url";
+    public static final String EXTRA_MODE = "extra_mode";
+
+    public static final String MODE_LIST = "list";
+    public static final String MODE_GRID_ICON_4 = "grid_icon_4";
+    public static final String MODE_GRID_ICON_5 = "grid_icon_5";
+    public static final String MODE_GRID_LABEL_4 = "grid_label_4";
+
+    protected int getLayoutRes() {
+        return R.layout.widget_layout;
+    }
+
+    protected String getWidgetMode() {
+        return MODE_LIST;
+    }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
         for (int appWidgetId : appWidgetIds) {
-            updateAppWidget(context, appWidgetManager, appWidgetId);
+            updateAppWidget(context, appWidgetManager, appWidgetId, getLayoutRes(), getWidgetMode(), getClass());
         }
     }
 
@@ -40,42 +54,48 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
 
     public static void refreshAllWidgets(Context context) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(context);
-        ComponentName cn = new ComponentName(context, AppHubWidgetProvider.class);
+        refreshProvider(context, mgr, AppHubWidgetProvider.class, R.layout.widget_layout, MODE_LIST);
+        refreshProvider(context, mgr, Grid4IconWidgetProvider.class, R.layout.widget_grid4_layout, MODE_GRID_ICON_4);
+        refreshProvider(context, mgr, Grid5IconWidgetProvider.class, R.layout.widget_grid5_layout, MODE_GRID_ICON_5);
+        refreshProvider(context, mgr, Grid4LabelWidgetProvider.class, R.layout.widget_grid4_layout, MODE_GRID_LABEL_4);
+    }
+
+    private static void refreshProvider(Context context, AppWidgetManager mgr, Class<?> cls, int layoutRes, String mode) {
+        ComponentName cn = new ComponentName(context, cls);
         int[] ids = mgr.getAppWidgetIds(cn);
+        if (ids == null || ids.length == 0) return;
         mgr.notifyAppWidgetViewDataChanged(ids, R.id.widget_list);
         for (int id : ids) {
-            updateAppWidget(context, mgr, id);
+            updateAppWidget(context, mgr, id, layoutRes, mode, cls);
         }
     }
 
-    private static void updateAppWidget(Context context, AppWidgetManager mgr, int appWidgetId) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_layout);
+    private static void updateAppWidget(
+            Context context, AppWidgetManager mgr, int appWidgetId, int layoutRes, String mode, Class<?> providerCls) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), layoutRes);
 
-        // 點擊標題開啟 AI App Hub 網頁
         Intent hubIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(FirestoreClient.HUB_URL));
         PendingIntent hubPi = PendingIntent.getActivity(
-                context, 0, hubIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                context, appWidgetId * 10 + 1, hubIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_title, hubPi);
 
-        // 點擊同步按鈕刷新清單
-        Intent refreshIntent = new Intent(context, AppHubWidgetProvider.class);
+        Intent refreshIntent = new Intent(context, providerCls);
         refreshIntent.setAction(ACTION_REFRESH);
         PendingIntent refreshPi = PendingIntent.getBroadcast(
-                context, 1, refreshIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                context, appWidgetId * 10 + 2, refreshIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_refresh, refreshPi);
 
-        // 綁定 ListView RemoteViewsService
         Intent serviceIntent = new Intent(context, AppHubWidgetService.class);
         serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
+        serviceIntent.putExtra(EXTRA_MODE, mode);
         serviceIntent.setData(Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME)));
         views.setRemoteAdapter(R.id.widget_list, serviceIntent);
         views.setEmptyView(R.id.widget_list, R.id.widget_empty);
 
-        // 每個項目的點擊模板
-        Intent clickTemplate = new Intent(context, AppHubWidgetProvider.class);
+        Intent clickTemplate = new Intent(context, providerCls);
         clickTemplate.setAction(ACTION_OPEN_URL);
         PendingIntent clickPi = PendingIntent.getBroadcast(
-                context, 2, clickTemplate, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+                context, appWidgetId * 10 + 3, clickTemplate, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
         views.setPendingIntentTemplate(R.id.widget_list, clickPi);
 
         mgr.updateAppWidget(appWidgetId, views);

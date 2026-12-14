@@ -19,10 +19,11 @@
             </intent-filter>
         </activity>
 
+        <!-- 1. 清單版（大圖示＋名稱） -->
         <receiver
             android:name=".AppHubWidgetProvider"
             android:exported="true"
-            android:label="AI App Hub">
+            android:label="清單（大圖示＋名稱）">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="com.dhang0317.aiapphub.ACTION_REFRESH" />
@@ -31,6 +32,51 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info" />
+        </receiver>
+
+        <!-- 2. 4x4 純圖示 -->
+        <receiver
+            android:name=".Grid4IconWidgetProvider"
+            android:exported="true"
+            android:label="4×4 純圖示">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.dhang0317.aiapphub.ACTION_REFRESH" />
+                <action android:name="com.dhang0317.aiapphub.ACTION_OPEN_URL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_grid4" />
+        </receiver>
+
+        <!-- 3. 5x5 純圖示 -->
+        <receiver
+            android:name=".Grid5IconWidgetProvider"
+            android:exported="true"
+            android:label="5×5 純圖示">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.dhang0317.aiapphub.ACTION_REFRESH" />
+                <action android:name="com.dhang0317.aiapphub.ACTION_OPEN_URL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_grid5" />
+        </receiver>
+
+        <!-- 4. 4x4 圖示＋名稱 -->
+        <receiver
+            android:name=".Grid4LabelWidgetProvider"
+            android:exported="true"
+            android:label="4×4 圖示＋名稱">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.dhang0317.aiapphub.ACTION_REFRESH" />
+                <action android:name="com.dhang0317.aiapphub.ACTION_OPEN_URL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_grid4" />
         </receiver>
 
         <service
