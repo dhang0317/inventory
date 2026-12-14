@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AI App Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #000000;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .modal-panel {
+      animation: fadeIn 0.16s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-black text-zinc-100 min-h-screen antialiased selection:bg-zinc-700 selection:text-white">
+
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+    <!-- 極簡頂部列 -->
+    <header class="flex items-center justify-between gap-4 mb-6">
+      <div class="flex items-center gap-3">
+        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-white">AI App Hub</h1>
+        <span id="syncStatus" class="text-[11px] px-2 py-0.5 rounded-full bg-[#111111] border border-[#262626] text-zinc-500">同步中...</span>
+      </div>
+      <button id="openAddBtn" type="button"
+        class="px-4 py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 active:bg-zinc-300 text-sm font-semibold transition cursor-pointer">
+        + 新增 App
+      </button>
+    </header>
+
+    <!-- 動態自訂分類篩選列 (僅顯示實際有 App 的分類) -->
+    <nav id="categoryBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar mb-6 pb-1" aria-label="分類篩選">
+      <!-- 由 JS 動態產生 -->
+    </nav>
+
+    <!-- App 卡片網格 -->
+    <main id="appGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      <!-- 由 JS 動態產生 -->
+    </main>
+
+    <!-- 空狀態 -->
+    <div id="emptyState" class="hidden py-24 text-center">
+      <p class="text-sm text-zinc-500 mb-4">目前沒有任何 App</p>
+      <button id="emptyAddBtn" type="button"
+        class="px-4 py-2.5 rounded-xl bg-[#111111] border border-[#262626] hover:border-zinc-600 text-sm text-zinc-200 transition cursor-pointer">
+        新增第一個 App
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ================= 新增 / 編輯 Modal ================= -->
+  <div id="appModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="modal-panel w-full max-w-md rounded-2xl bg-[#111111] border border-[#262626] shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#262626] flex items-center justify-between">
+        <h2 id="modalTitle" class="text-base font-semibold text-white">新增 App</h2>
+        <button id="closeModalBtn" type="button" class="text-zinc-400 hover:text-white text-sm px-2.5 py-1.5 rounded-lg hover:bg-zinc-800 transition cursor-pointer">
+          關閉
+        </button>
+      </div>
+
+      <form id="appForm" class="p-5 space-y-4">
+        <input type="hidden" id="editId">
+
+        <!-- 1. App 名稱 -->
+        <div>
+          <label for="nameInput" class="block text-xs font-medium text-zinc-400 mb-1.5">App 名稱</label>
+          <input id="nameInput" type="text" required placeholder="例如：Vocu 單字庫"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
+        </div>
+
+        <!-- 2. 網址 Link -->
+        <div>
+          <label for="urlInput" class="block text-xs font-medium text-zinc-400 mb-1.5">網址 Link</label>
+          <input id="urlInput" type="text" required placeholder="https://..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white font-mono placeholder:text-zinc-600">
+        </div>
+
+        <!-- 3. 自訂分類 -->
+        <div>
+          <label for="categoryInput" class="block text-xs font-medium text-zinc-400 mb-1.5">分類（選填，可自行輸入新名稱）</label>
+          <input id="categoryInput" type="text" list="categorySuggestions" placeholder="例如：學習、工具（可留空）"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
+          <datalist id="categorySuggestions"></datalist>
+        </div>
+
+        <!-- 4. 備註說明 -->
+        <div>
+          <label for="noteInput" class="block text-xs font-medium text-zinc-400 mb-1.5">備註（選填）</label>
+          <input id="noteInput" type="text" placeholder="簡短說明用途（可留空）"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
+        </div>
+
+        <!-- 送出按鈕 -->
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button id="cancelModalBtn" type="button"
+            class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium transition cursor-pointer">
+            取消
+          </button>
+          <button id="submitBtn" type="submit"
+            class="px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black text-sm font-semibold transition cursor-pointer">
+            儲存
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= 自訂刪除確認 Modal ================= -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="modal-panel w-full max-w-xs rounded-2xl bg-[#111111] border border-[#262626] p-5 shadow-2xl">
+      <p id="confirmText" class="text-sm text-zinc-200 mb-5">確定要刪除此項目嗎？</p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium cursor-pointer">取消</button>
+        <button id="confirmOkBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer">刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot
+    } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCD4cbf92TtofB2NeSxaPTlvM8iWjQ54Y0",
+      authDomain: "inventory-a86f7.firebaseapp.com",
+      projectId: "inventory-a86f7",
+      storageBucket: "inventory-a86f7.firebasestorage.app",
+      messagingSenderId: "136850857022",
+      appId: "1:136850857022:web:edccfe6d911c0f2827856f"
+    };
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const db = getFirestore(firebaseApp);
+    const appsCollection = collection(db, 'apps');
+
+    const STORAGE_KEY = 'ai_app_hub_minimal_v3';
+    const SEEDED_KEY = 'ai_app_hub_firestore_seeded_v1';
+
+    // 內建 5 個日常專案資料
+    const INITIAL_APPS = [
+      {
+        id: 'app-1',
+        name: 'Vocu 單字學習',
+        url: 'https://vocu.vercel.app',
+        category: '學習',
+        note: '英文單字記憶與複習',
+        createdAt: 5
+      },
+      {
+        id: 'app-2',
+        name: 'Vocu Français 法文單字',
+        url: 'https://vocu-fr.vercel.app',
+        category: '學習',
+        note: '法文單字與發音練習',
+        createdAt: 4
+      },
+      {
+        id: 'app-3',
+        name: '總務收支計算器',
+        url: 'https://cash-tracker.vercel.app',
+        category: '工具',
+        note: '收支明細與結算統計',
+        createdAt: 3
+      },
+      {
+        id: 'app-4',
+        name: '復古拍貼機',
+        url: 'https://photobooth-app.vercel.app',
+        category: '工具',
+        note: '相框合成與即時拍攝',
+        createdAt: 2
+      },
+      {
+        id: 'app-5',
+        name: '英文克漏字產生器',
+        url: 'https://cloze-gen.vercel.app',
+        category: '學習',
+        note: '文章自動挖空測驗工具',
+        createdAt: 1
+      }
+    ];
+
+    let apps = [];
+    let activeCategory = '全部';
+    let cloudAvailable = true;
+
+    const syncStatusEl = document.getElementById('syncStatus');
+
+    function setSyncStatus(text, tone = 'neutral') {
+      if (!syncStatusEl) return;
+      syncStatusEl.textContent = text;
+      syncStatusEl.className = 'text-[11px] px-2 py-0.5 rounded-full border ';
+      if (tone === 'ok') {
+        syncStatusEl.className += 'bg-emerald-950/60 border-emerald-800/60 text-emerald-400';
+      } else if (tone === 'warn') {
+        syncStatusEl.className += 'bg-amber-950/60 border-amber-800/60 text-amber-400';
+      } else {
+        syncStatusEl.className += 'bg-[#111111] border-[#262626] text-zinc-500';
+      }
+    }
+
+    // 本地快取讀寫（加速首屏顯示，並在離線時作為備援）
+    function loadLocalCache() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw !== null) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            apps = parsed;
+            return true;
+          }
+        }
+      } catch (err) {
+        console.warn('localStorage 無法讀取:', err);
+      }
+      return false;
+    }
+
+    function saveLocalCache() {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(apps));
+      } catch (err) {
+        console.warn('localStorage 無法寫入:', err);
+      }
+    }
+
+    // 首次開啟且雲端為空時寫入初始資料
+    async function seedInitialApps() {
+      try {
+        const seedSource = loadLocalCache() && apps.length > 0 ? apps : INITIAL_APPS;
+        await Promise.all(
+          seedSource.map((item, idx) =>
+            setDoc(doc(db, 'apps', item.id), {
+              name: item.name || '',
+              url: item.url || '',
+              category: item.category || '',
+              note: item.note || '',
+              createdAt: item.createdAt || (Date.now() - idx)
+            })
+          )
+        );
+        try {
+          window.localStorage.setItem(SEEDED_KEY, '1');
+        } catch (_) {}
+      } catch (err) {
+        console.error('寫入初始資料失敗:', err);
+      }
+    }
+
+    // 自動補齊 https:// 並清理空白
+    function normalizeUrl(rawUrl) {
+      const trimmed = String(rawUrl || '').trim();
+      if (!trimmed) return '';
+      if (/^https?:\/\//i.test(trimmed)) {
+        return trimmed;
+      }
+      return 'https://' + trimmed;
+    }
+
+    // 取得精簡網域名稱顯示於卡片副標
+    function getShortDomain(fullUrl) {
+      try {
+        const u = new URL(fullUrl);
+        return u.hostname.replace(/^www\./, '');
+      } catch (e) {
+        return fullUrl;
+      }
+    }
+
+    // 產生網站真實 Icon 候選清單（直連常見高解析檔名 + Favicon 服務多重備援）
+    function getIconSources(app) {
+      const fullUrl = normalizeUrl(app.url);
+      if (!fullUrl) return [];
+
+      const sources = [];
+      try {
+        const u = new URL(fullUrl);
+        const origin = u.origin;
+        const hostname = u.hostname;
+
+        // 1. 若部署於子路徑（例如 username.github.io/my-app/），優先嘗試子路徑下的自有圖示
+        const pathname = u.pathname || '/';
+        if (pathname !== '/' && pathname.length > 1) {
+          const basePath = pathname.endsWith('/')
+            ? pathname.slice(0, -1)
+            : pathname.replace(/\/[^/]+$/, '');
+          if (basePath && basePath !== '/') {
+            const subBase = `${origin}${basePath}`;
+            sources.push({ url: `${subBase}/apple-touch-icon.png`, isFallbackService: false });
+            sources.push({ url: `${subBase}/icon.svg`, isFallbackService: false });
+            sources.push({ url: `${subBase}/icon.png`, isFallbackService: false });
+            sources.push({ url: `${subBase}/favicon.svg`, isFallbackService: false });
+            sources.push({ url: `${subBase}/favicon.ico`, isFallbackService: false });
+          }
+        }
+
+        // 2. 優先直連網站根目錄常見高畫質圖示（設計師自訂的 icon 通常放於此）
+        sources.push({ url: `${origin}/apple-touch-icon.png`, isFallbackService: false });
+        sources.push({ url: `${origin}/icon.svg`, isFallbackService: false });
+        sources.push({ url: `${origin}/icon.png`, isFallbackService: false });
+        sources.push({ url: `${origin}/favicon.svg`, isFallbackService: false });
+        sources.push({ url: `${origin}/favicon.png`, isFallbackService: false });
+        sources.push({ url: `${origin}/favicon.ico`, isFallbackService: false });
+
+        // 3. Google 高解析 Favicon 服務（若為 16x16 預設地球圖會在 onload 跳過，並暫存作最後備援）
+        sources.push({
+          url: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=128`,
+          isFallbackService: true
+        });
+
+        // 4. DuckDuckGo 圖示服務
+        sources.push({
+          url: `https://icons.duckduckgo.com/ip3/${encodeURIComponent(hostname)}.ico`,
+          isFallbackService: false
+        });
+      } catch (e) {
+        // 無效網址時忽略
+      }
+      return sources;
+    }
+
+    // 建立自動抓取網站 Icon 的元素（純 img onload/onerror 鏈式切換，絕不使用 canvas 避免跨域安全錯誤）
+    function createAppIconElement(app) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'w-11 h-11 rounded-xl bg-[#1A1A1A] border border-[#262626] flex items-center justify-center overflow-hidden shrink-0';
+
+      const sources = getIconSources(app);
+      const fallbackLetter = (app.name || 'A').trim().charAt(0).toUpperCase();
+
+      const renderLetterFallback = () => {
+        wrapper.textContent = '';
+        const span = document.createElement('span');
+        span.className = 'text-sm font-semibold text-zinc-400';
+        span.textContent = fallbackLetter;
+        wrapper.appendChild(span);
+      };
+
+      if (sources.length === 0) {
+        renderLetterFallback();
+        return wrapper;
+      }
+
+      const img = document.createElement('img');
+      img.alt = app.name || 'App Icon';
+      img.className = 'w-7 h-7 object-contain rounded';
+
+      let index = 0;
+      let lowResBackup = null;
+
+      const tryNext = () => {
+        index++;
+        if (index < sources.length) {
+          img.src = sources[index].url;
+        } else if (lowResBackup) {
+          img.onload = null;
+          img.onerror = renderLetterFallback;
+          img.src = lowResBackup;
+        } else {
+          renderLetterFallback();
+        }
+      };
+
+      img.onload = () => {
+        const current = sources[index];
+        // 若備援服務回傳 <= 16px 的通用地球圖示，先暫存並繼續嘗試下一個來源
+        if (current && current.isFallbackService && img.naturalWidth > 0 && img.naturalWidth <= 16) {
+          lowResBackup = current.url;
+          tryNext();
+          return;
+        }
+        if (img.naturalWidth === 0) {
+          tryNext();
+        }
+      };
+
+      img.onerror = () => {
+        tryNext();
+      };
+
+      img.src = sources[0].url;
+      wrapper.appendChild(img);
+      return wrapper;
+    }
+
+    // 渲染動態分類列（僅顯示目前現有卡片實際有使用的分類）
+    function renderCategories() {
+      const categoryBar = document.getElementById('categoryBar');
+      const suggestions = document.getElementById('categorySuggestions');
+      if (!categoryBar) return;
+
+      // 收集目前有使用的不重複分類
+      const usedCategories = [];
+      apps.forEach(app => {
+        const cat = (app.category || '').trim();
+        if (cat && !usedCategories.includes(cat)) {
+          usedCategories.push(cat);
+        }
+      });
+
+      // 更新表單中的分類自動完成建議
+      if (suggestions) {
+        suggestions.innerHTML = '';
+        usedCategories.forEach(cat => {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          suggestions.appendChild(opt);
+        });
+      }
+
+      // 若目前選取的分類已無任何卡片，自動切回「全部」
+      if (activeCategory !== '全部' && !usedCategories.includes(activeCategory)) {
+        activeCategory = '全部';
+      }
+
+      categoryBar.innerHTML = '';
+
+      // 若完全沒有任何分類，隱藏分類列保持極簡
+      if (usedCategories.length === 0) {
+        categoryBar.classList.add('hidden');
+        return;
+      }
+      categoryBar.classList.remove('hidden');
+
+      const allTabs = ['全部', ...usedCategories];
+      allTabs.forEach(cat => {
+        const isActive = activeCategory === cat;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = cat;
+        btn.className = isActive
+          ? 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black shrink-0 transition cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#111111] border border-[#262626] text-zinc-400 hover:text-white hover:border-zinc-600 shrink-0 transition cursor-pointer';
+
+        btn.addEventListener('click', () => {
+          activeCategory = cat;
+          renderCategories();
+          renderGrid();
+        });
+
+        categoryBar.appendChild(btn);
+      });
+    }
+
+    // 渲染 App 卡片網格
+    function renderGrid() {
+      const appGrid = document.getElementById('appGrid');
+      const emptyState = document.getElementById('emptyState');
+      if (!appGrid || !emptyState) return;
+
+      const filtered = activeCategory === '全部'
+        ? apps
+        : apps.filter(app => (app.category || '').trim() === activeCategory);
+
+      appGrid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      filtered.forEach(app => {
+        const targetUrl = normalizeUrl(app.url);
+        const domainText = getShortDomain(targetUrl);
+        const catText = (app.category || '').trim();
+        const noteText = (app.note || '').trim();
+
+        // 外層卡片容器（純黑背景上的 #111111 卡片與 #262626 細框線）
+        const card = document.createElement('div');
+        card.className = 'group relative rounded-2xl bg-[#111111] hover:bg-[#18181b] border border-[#262626] hover:border-zinc-600 transition';
+
+        // 主體為標準語意化 <a> 超連結，Safari / iPadOS / 任何瀏覽器點擊都會直接開啟
+        const link = document.createElement('a');
+        link.href = targetUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.className = 'flex items-center gap-3.5 p-4 pr-24 rounded-2xl focus:outline-none focus:ring-2 focus:ring-zinc-600';
+
+        // 左側：自動抓取的網站真實 Icon
+        const iconEl = createAppIconElement(app);
+        link.appendChild(iconEl);
+
+        // 中間：App 名稱 + 分類 / 備註 / 網域
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'min-w-0 flex-1';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'text-sm sm:text-base font-semibold text-zinc-100 group-hover:text-white truncate';
+        titleEl.textContent = app.name;
+
+        const metaParts = [];
+        if (catText) metaParts.push(catText);
+        if (noteText) metaParts.push(noteText);
+        metaParts.push(domainText);
+
+        const subEl = document.createElement('div');
+        subEl.className = 'text-xs text-zinc-500 truncate mt-0.5';
+        subEl.textContent = metaParts.join(' · ');
+
+        infoDiv.appendChild(titleEl);
+        infoDiv.appendChild(subEl);
+        link.appendChild(infoDiv);
+
+        // 右側獨立操作按鈕列（隔離事件防止觸發 <a> 跳轉）
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.textContent = '編輯';
+        editBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-zinc-800 transition cursor-pointer';
+        editBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openEditModal(app.id);
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '刪除';
+        delBtn.className = 'px-2 py-1.5 rounded-lg text-xs text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition cursor-pointer';
+        delBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openDeleteConfirm(app.id);
+        });
+
+        actionsDiv.appendChild(editBtn);
+        actionsDiv.appendChild(delBtn);
+
+        card.appendChild(link);
+        card.appendChild(actionsDiv);
+        appGrid.appendChild(card);
+      });
+    }
+
+    // ================= Modal 控制 =================
+    const appModal = document.getElementById('appModal');
+    const appForm = document.getElementById('appForm');
+    const editIdInput = document.getElementById('editId');
+    const nameInput = document.getElementById('nameInput');
+    const urlInput = document.getElementById('urlInput');
+    const categoryInput = document.getElementById('categoryInput');
+    const noteInput = document.getElementById('noteInput');
+
+    function openAddModal() {
+      document.getElementById('modalTitle').textContent = '新增 App';
+      editIdInput.value = '';
+      appForm.reset();
+      if (activeCategory !== '全部') {
+        categoryInput.value = activeCategory;
+      }
+      appModal.classList.remove('hidden');
+      appModal.classList.add('flex');
+      setTimeout(() => nameInput.focus(), 60);
+    }
+
+    function openEditModal(id) {
+      const app = apps.find(a => a.id === id);
+      if (!app) return;
+      document.getElementById('modalTitle').textContent = '編輯 App';
+      editIdInput.value = app.id;
+      nameInput.value = app.name || '';
+      urlInput.value = app.url || '';
+      categoryInput.value = app.category || '';
+      noteInput.value = app.note || '';
+      appModal.classList.remove('hidden');
+      appModal.classList.add('flex');
+    }
+
+    function closeModal() {
+      appModal.classList.add('hidden');
+      appModal.classList.remove('flex');
+    }
+
+    // 處理表單送出（新增或更新）
+    async function handleFormSubmit(e) {
+      if (e) e.preventDefault();
+
+      const id = editIdInput.value;
+      const nameVal = nameInput.value.trim();
+      const urlVal = normalizeUrl(urlInput.value);
+      const categoryVal = categoryInput.value.trim();
+      const noteVal = noteInput.value.trim();
+
+      if (!nameVal || !urlVal) return;
+
+      const existing = id ? apps.find(a => a.id === id) : null;
+      const docId = id || ('app-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+      const itemData = {
+        name: nameVal,
+        url: urlVal,
+        category: categoryVal,
+        note: noteVal,
+        createdAt: existing?.createdAt || Date.now()
+      };
+
+      closeModal();
+
+      if (cloudAvailable) {
+        try {
+          setSyncStatus('儲存中...', 'neutral');
+          await setDoc(doc(db, 'apps', docId), itemData, { merge: true });
+          setSyncStatus('雲端已同步', 'ok');
+          return;
+        } catch (err) {
+          console.error('Firestore 寫入失敗，改存本地:', err);
+          setSyncStatus('離線模式', 'warn');
+        }
+      }
+
+      // 離線備援
+      if (id) {
+        const idx = apps.findIndex(a => a.id === id);
+        if (idx !== -1) apps[idx] = { id: docId, ...itemData };
+      } else {
+        apps.unshift({ id: docId, ...itemData });
+      }
+      saveLocalCache();
+      renderCategories();
+      renderGrid();
+    }
+
+    appForm.addEventListener('submit', handleFormSubmit);
+
+    // 自訂刪除確認視窗（不使用原生 confirm()）
+    function openDeleteConfirm(id) {
+      const app = apps.find(a => a.id === id);
+      if (!app) return;
+      const confirmModal = document.getElementById('confirmModal');
+      document.getElementById('confirmText').textContent = `確定要刪除「${app.name}」嗎？`;
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+
+      const closeConfirm = () => {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      okBtn.onclick = async () => {
+        closeConfirm();
+        if (cloudAvailable) {
+          try {
+            setSyncStatus('刪除中...', 'neutral');
+            await deleteDoc(doc(db, 'apps', id));
+            setSyncStatus('雲端已同步', 'ok');
+            return;
+          } catch (err) {
+            console.error('Firestore 刪除失敗，改刪本地:', err);
+            setSyncStatus('離線模式', 'warn');
+          }
+        }
+        apps = apps.filter(a => a.id !== id);
+        saveLocalCache();
+        renderCategories();
+        renderGrid();
+      };
+
+      cancelBtn.onclick = closeConfirm;
+      confirmModal.onclick = (e) => {
+        if (e.target === confirmModal) closeConfirm();
+      };
+    }
+
+    // 綁定按鈕事件
+    document.getElementById('openAddBtn').addEventListener('click', openAddModal);
+    document.getElementById('emptyAddBtn').addEventListener('click', openAddModal);
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+
+    appModal.addEventListener('click', (e) => {
+      if (e.target === appModal) closeModal();
+    });
+
+    // ESC 鍵關閉彈窗
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+        const confirmModal = document.getElementById('confirmModal');
+        if (confirmModal && !confirmModal.classList.contains('hidden')) {
+          confirmModal.classList.add('hidden');
+          confirmModal.classList.remove('flex');
+        }
+      }
+    });
+
+    // 初始化：先顯示本地快取，再監聽 Firestore 即時同步
+    function init() {
+      if (loadLocalCache()) {
+        renderCategories();
+        renderGrid();
+      }
+
+      let firstSnapshot = true;
+      onSnapshot(
+        appsCollection,
+        (snapshot) => {
+          cloudAvailable = true;
+          const isSeeded = (() => {
+            try { return window.localStorage.getItem(SEEDED_KEY) === '1'; } catch (_) { return false; }
+          })();
+
+          if (firstSnapshot && snapshot.empty && !isSeeded) {
+            firstSnapshot = false;
+            seedInitialApps();
+            return;
+          }
+          firstSnapshot = false;
+
+          apps = snapshot.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+          saveLocalCache();
+          renderCategories();
+          renderGrid();
+          setSyncStatus('雲端已同步', 'ok');
+        },
+        (err) => {
+          console.error('Firestore 連線失敗，改用本地快取:', err);
+          cloudAvailable = false;
+          setSyncStatus('離線模式', 'warn');
+          if (apps.length === 0) {
+            apps = INITIAL_APPS.map((item) => ({ ...item }));
+            saveLocalCache();
+          }
+          renderCategories();
+          renderGrid();
+        }
+      );
+    }
+
+    init();
+  </script>
+</body>
+</html>
