@@ -82,7 +82,8 @@ public class AppHubWidgetService extends RemoteViewsService {
                     || AppHubWidgetProvider.MODE_GRID_ICON_5.equals(mode)) {
                 layoutId = R.layout.widget_grid_icon_item;
                 showName = false;
-            } else if (AppHubWidgetProvider.MODE_GRID_LABEL_4.equals(mode)) {
+            } else if (AppHubWidgetProvider.MODE_GRID_LABEL_4.equals(mode)
+                    || AppHubWidgetProvider.MODE_GRID_LABEL_5.equals(mode)) {
                 layoutId = R.layout.widget_grid_label_item;
                 showName = true;
             } else {

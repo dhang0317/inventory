@@ -79,6 +79,21 @@
                 android:resource="@xml/widget_info_grid4" />
         </receiver>
 
+        <!-- 5. 5x5 圖示＋名稱 -->
+        <receiver
+            android:name=".Grid5LabelWidgetProvider"
+            android:exported="true"
+            android:label="5×5 圖示＋名稱">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.dhang0317.aiapphub.ACTION_REFRESH" />
+                <action android:name="com.dhang0317.aiapphub.ACTION_OPEN_URL" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_grid5" />
+        </receiver>
+
         <service
             android:name=".AppHubWidgetService"
             android:exported="false"
