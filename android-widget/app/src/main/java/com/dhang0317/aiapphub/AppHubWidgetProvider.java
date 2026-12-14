@@ -40,6 +40,7 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
         super.onReceive(context, intent);
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_REFRESH.equals(action)) {
+            FirestoreClient.clearIconCache(context);
             refreshAllWidgets(context);
         } else if (ACTION_OPEN_URL.equals(action)) {
             String url = intent.getStringExtra(EXTRA_URL);

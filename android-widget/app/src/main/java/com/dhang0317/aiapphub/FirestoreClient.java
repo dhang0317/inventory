@@ -23,6 +23,8 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class FirestoreClient {
     public static final String HUB_URL = "https://dhang0317.github.io/inventory/";
@@ -63,6 +65,19 @@ public class FirestoreClient {
         return new ArrayList<>();
     }
 
+    public static void clearIconCache(Context context) {
+        File dir = new File(context.getCacheDir(), "app_icons");
+        if (dir.exists() && dir.isDirectory()) {
+            File[] files = dir.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
+            }
+        }
+    }
+
     public static Bitmap loadIconBitmap(Context context, String appUrl) {
         if (appUrl == null || appUrl.trim().isEmpty()) return null;
         File dir = new File(context.getCacheDir(), "app_icons");
@@ -79,13 +94,25 @@ public class FirestoreClient {
         Bitmap lowResBackup = null;
 
         for (String candidate : candidates) {
-            boolean isGoogleFallback = candidate.contains("google.com/s2/favicons");
+            boolean isFallbackService = candidate.contains("google.com/s2/favicons")
+                    || candidate.contains("gstatic.com/faviconV2");
             Bitmap bmp = downloadBitmap(candidate);
             if (bmp != null && bmp.getWidth() > 0 && bmp.getHeight() > 0) {
-                if (isGoogleFallback && bmp.getWidth() <= 16) {
+                if (isFallbackService && bmp.getWidth() <= 16) {
                     if (lowResBackup == null) lowResBackup = bmp;
                     continue;
                 }
+                Bitmap scaled = scaleBitmap(bmp, 128);
+                saveBitmapToCache(scaled, cacheFile);
+                return scaled;
+            }
+        }
+
+        // 若標準路徑沒抓到高解析圖示，嘗試解析網頁 HTML 中的 <link rel="apple-touch-icon/icon">
+        List<String> htmlIcons = scrapeHtmlIcons(appUrl);
+        for (String iconUrl : htmlIcons) {
+            Bitmap bmp = downloadBitmap(iconUrl);
+            if (bmp != null && bmp.getWidth() > 0 && bmp.getHeight() > 0) {
                 Bitmap scaled = scaleBitmap(bmp, 128);
                 saveBitmapToCache(scaled, cacheFile);
                 return scaled;
@@ -110,6 +137,7 @@ public class FirestoreClient {
             int port = uri.getPort();
             String origin = scheme + "://" + host + (port > 0 ? ":" + port : "");
 
+            // 1. 子路徑優先（例如 username.github.io/my-app）
             String path = uri.getPath();
             if (path != null && path.length() > 1) {
                 String basePath = path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
@@ -119,22 +147,91 @@ public class FirestoreClient {
                 if (!basePath.isEmpty() && !basePath.equals("/")) {
                     String subBase = origin + basePath;
                     urls.add(subBase + "/apple-touch-icon.png");
+                    urls.add(subBase + "/icon-192.png");
                     urls.add(subBase + "/icon.png");
                     urls.add(subBase + "/favicon.png");
-                    urls.add(subBase + "/favicon.ico");
                 }
             }
 
-            urls.add("https://www.google.com/s2/favicons?domain_url="
-                    + URLEncoder.encode(fullUrl, "UTF-8") + "&sz=128");
+            // 2. Google FaviconV2（自動將 SVG / ICO / HTML icon 轉成高解析 PNG，速度快）
+            String encodedUrl = URLEncoder.encode(fullUrl, "UTF-8");
+            urls.add("https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url="
+                    + encodedUrl + "&size=128");
+
+            // 3. Google s2 favicons（完整網址與網域備援）
+            urls.add("https://www.google.com/s2/favicons?domain_url=" + encodedUrl + "&sz=128");
+            urls.add("https://www.google.com/s2/favicons?domain=" + URLEncoder.encode(host, "UTF-8") + "&sz=128");
+
+            // 4. 根目錄常見高解析圖示
             urls.add(origin + "/apple-touch-icon.png");
+            urls.add(origin + "/icon-192.png");
             urls.add(origin + "/icon.png");
             urls.add(origin + "/favicon.png");
             urls.add(origin + "/favicon.ico");
+
+            // 5. DuckDuckGo 備援
             urls.add("https://icons.duckduckgo.com/ip3/" + URLEncoder.encode(host, "UTF-8") + ".ico");
         } catch (Exception ignored) {
         }
         return new ArrayList<>(urls);
+    }
+
+    private static List<String> scrapeHtmlIcons(String fullUrl) {
+        List<String> found = new ArrayList<>();
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(fullUrl).openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setConnectTimeout(2500);
+            conn.setReadTimeout(2500);
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) return found;
+
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                char[] buf = new char[4096];
+                int read;
+                int total = 0;
+                while ((read = br.read(buf)) != -1 && total < 16384) {
+                    sb.append(buf, 0, read);
+                    total += read;
+                }
+            }
+
+            String html = sb.toString();
+            URI baseUri = new URI(fullUrl);
+            Pattern linkPat = Pattern.compile("<link\\b[^>]*>", Pattern.CASE_INSENSITIVE);
+            Pattern relPat = Pattern.compile("rel\\s*=\\s*[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
+            Pattern hrefPat = Pattern.compile("href\\s*=\\s*[\"']([^\"']+)[\"']", Pattern.CASE_INSENSITIVE);
+
+            Matcher m = linkPat.matcher(html);
+            while (m.find()) {
+                String tag = m.group();
+                Matcher rm = relPat.matcher(tag);
+                if (!rm.find()) continue;
+                String rel = rm.group(1).toLowerCase();
+                if (!rel.contains("icon")) continue;
+
+                Matcher hm = hrefPat.matcher(tag);
+                if (!hm.find()) continue;
+                String href = hm.group(1).trim();
+                if (href.isEmpty() || href.startsWith("data:") || href.toLowerCase().contains(".svg")) {
+                    continue;
+                }
+                String resolved = baseUri.resolve(href).toString();
+                if (rel.contains("apple-touch-icon")) {
+                    found.add(0, resolved);
+                } else {
+                    found.add(resolved);
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return found;
     }
 
     private static Bitmap downloadBitmap(String urlStr) {
@@ -142,8 +239,8 @@ public class FirestoreClient {
         try {
             conn = (HttpURLConnection) new URL(urlStr).openConnection();
             conn.setInstanceFollowRedirects(true);
-            conn.setConnectTimeout(4000);
-            conn.setReadTimeout(4000);
+            conn.setConnectTimeout(2500);
+            conn.setReadTimeout(2500);
             conn.setRequestProperty("User-Agent", "Mozilla/5.0");
             int code = conn.getResponseCode();
             if (code >= 200 && code < 300) {
