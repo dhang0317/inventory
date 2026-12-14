@@ -272,6 +272,8 @@
           }
           if (basePath && basePath !== '/') {
             const subBase = `${origin}${basePath}`;
+            pushUnique(`${subBase}/icon-192.png`);
+            pushUnique(`${subBase}/icon-512.png`);
             pushUnique(`${subBase}/apple-touch-icon.png`);
             pushUnique(`${subBase}/icon.svg`);
             pushUnique(`${subBase}/icon.png`);
@@ -288,6 +290,8 @@
         );
 
         // 3. 網站根目錄常見高畫質圖示
+        pushUnique(`${origin}/icon-192.png`);
+        pushUnique(`${origin}/icon-512.png`);
         pushUnique(`${origin}/apple-touch-icon.png`);
         pushUnique(`${origin}/icon.svg`);
         pushUnique(`${origin}/icon.png`);
