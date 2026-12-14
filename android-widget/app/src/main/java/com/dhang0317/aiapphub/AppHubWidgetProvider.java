@@ -20,6 +20,7 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
     public static final String MODE_GRID_ICON_5 = "grid_icon_5";
     public static final String MODE_GRID_LABEL_4 = "grid_label_4";
     public static final String MODE_GRID_LABEL_5 = "grid_label_5";
+    public static final String MODE_FULLSCREEN = "fullscreen";
 
     protected int getLayoutRes() {
         return R.layout.widget_layout;
@@ -61,6 +62,7 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
         refreshProvider(context, mgr, Grid5IconWidgetProvider.class, R.layout.widget_grid5_layout, MODE_GRID_ICON_5);
         refreshProvider(context, mgr, Grid4LabelWidgetProvider.class, R.layout.widget_grid4_layout, MODE_GRID_LABEL_4);
         refreshProvider(context, mgr, Grid5LabelWidgetProvider.class, R.layout.widget_grid5_layout, MODE_GRID_LABEL_5);
+        refreshProvider(context, mgr, FullScreenWidgetProvider.class, R.layout.widget_fullscreen_layout, MODE_FULLSCREEN);
     }
 
     private static void refreshProvider(Context context, AppWidgetManager mgr, Class<?> cls, int layoutRes, String mode) {
