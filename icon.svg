@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#FFFFFF"/>
+  <!-- Minimalist 2x2 App Hub Grid + AI Sparkle -->
+  <g fill="#09090B">
+    <!-- Top-left tile -->
+    <rect x="116" y="116" width="124" height="124" rx="30"/>
+    <!-- Bottom-left tile -->
+    <rect x="116" y="272" width="124" height="124" rx="30"/>
+    <!-- Bottom-right tile -->
+    <rect x="272" y="272" width="124" height="124" rx="30"/>
+    <!-- Top-right AI 4-point sparkle -->
+    <path d="M334 112 C339 154 358 173 400 178 C358 183 339 202 334 244 C329 202 310 183 268 178 C310 173 329 154 334 112 Z"/>
+  </g>
+</svg>
