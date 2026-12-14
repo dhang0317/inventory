@@ -161,51 +161,6 @@
     const appsCollection = collection(db, 'apps');
 
     const STORAGE_KEY = 'ai_app_hub_minimal_v3';
-    const SEEDED_KEY = 'ai_app_hub_firestore_seeded_v1';
-
-    // 內建 5 個日常專案資料
-    const INITIAL_APPS = [
-      {
-        id: 'app-1',
-        name: 'Vocu 單字學習',
-        url: 'https://vocu.vercel.app',
-        category: '學習',
-        note: '英文單字記憶與複習',
-        createdAt: 5
-      },
-      {
-        id: 'app-2',
-        name: 'Vocu Français 法文單字',
-        url: 'https://vocu-fr.vercel.app',
-        category: '學習',
-        note: '法文單字與發音練習',
-        createdAt: 4
-      },
-      {
-        id: 'app-3',
-        name: '總務收支計算器',
-        url: 'https://cash-tracker.vercel.app',
-        category: '工具',
-        note: '收支明細與結算統計',
-        createdAt: 3
-      },
-      {
-        id: 'app-4',
-        name: '復古拍貼機',
-        url: 'https://photobooth-app.vercel.app',
-        category: '工具',
-        note: '相框合成與即時拍攝',
-        createdAt: 2
-      },
-      {
-        id: 'app-5',
-        name: '英文克漏字產生器',
-        url: 'https://cloze-gen.vercel.app',
-        category: '學習',
-        note: '文章自動挖空測驗工具',
-        createdAt: 1
-      }
-    ];
 
     let apps = [];
     let activeCategory = '全部';
@@ -248,29 +203,6 @@
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(apps));
       } catch (err) {
         console.warn('localStorage 無法寫入:', err);
-      }
-    }
-
-    // 首次開啟且雲端為空時寫入初始資料
-    async function seedInitialApps() {
-      try {
-        const seedSource = loadLocalCache() && apps.length > 0 ? apps : INITIAL_APPS;
-        await Promise.all(
-          seedSource.map((item, idx) =>
-            setDoc(doc(db, 'apps', item.id), {
-              name: item.name || '',
-              url: item.url || '',
-              category: item.category || '',
-              note: item.note || '',
-              createdAt: item.createdAt || (Date.now() - idx)
-            })
-          )
-        );
-        try {
-          window.localStorage.setItem(SEEDED_KEY, '1');
-        } catch (_) {}
-      } catch (err) {
-        console.error('寫入初始資料失敗:', err);
       }
     }
 
@@ -723,22 +655,10 @@
         renderGrid();
       }
 
-      let firstSnapshot = true;
       onSnapshot(
         appsCollection,
         (snapshot) => {
           cloudAvailable = true;
-          const isSeeded = (() => {
-            try { return window.localStorage.getItem(SEEDED_KEY) === '1'; } catch (_) { return false; }
-          })();
-
-          if (firstSnapshot && snapshot.empty && !isSeeded) {
-            firstSnapshot = false;
-            seedInitialApps();
-            return;
-          }
-          firstSnapshot = false;
-
           apps = snapshot.docs
             .map((d) => ({ id: d.id, ...d.data() }))
             .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -752,10 +672,6 @@
           console.error('Firestore 連線失敗，改用本地快取:', err);
           cloudAvailable = false;
           setSyncStatus('離線模式', 'warn');
-          if (apps.length === 0) {
-            apps = INITIAL_APPS.map((item) => ({ ...item }));
-            saveLocalCache();
-          }
           renderCategories();
           renderGrid();
         }
