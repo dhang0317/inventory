@@ -112,16 +112,25 @@ public class FirestoreClient {
         }
     }
 
+    private static final long ICON_CACHE_TTL_MS = 12L * 60 * 60 * 1000;
+
     public static Bitmap loadIconBitmap(Context context, String appUrl) {
+        return loadIconBitmap(context, appUrl, false);
+    }
+
+    public static Bitmap loadIconBitmap(Context context, String appUrl, boolean forceNetwork) {
         if (appUrl == null || appUrl.trim().isEmpty()) return null;
         File dir = new File(context.getCacheDir(), "app_icons");
         if (!dir.exists()) dir.mkdirs();
 
         String cacheName = Integer.toHexString(appUrl.hashCode()) + ".png";
         File cacheFile = new File(dir, cacheName);
-        if (cacheFile.exists() && cacheFile.length() > 0) {
-            Bitmap cached = BitmapFactory.decodeFile(cacheFile.getAbsolutePath());
-            if (cached != null) return cached;
+        if (!forceNetwork && cacheFile.exists() && cacheFile.length() > 0) {
+            boolean isFresh = (System.currentTimeMillis() - cacheFile.lastModified()) < ICON_CACHE_TTL_MS;
+            if (isFresh) {
+                Bitmap cached = BitmapFactory.decodeFile(cacheFile.getAbsolutePath());
+                if (cached != null) return cached;
+            }
         }
 
         List<String> candidates = buildIconCandidates(appUrl);
@@ -158,7 +167,23 @@ public class FirestoreClient {
             saveBitmapToCache(scaled, cacheFile);
             return scaled;
         }
+        // 若網路重抓失敗但有舊快取，仍回傳舊快取
+        if (cacheFile.exists() && cacheFile.length() > 0) {
+            return BitmapFactory.decodeFile(cacheFile.getAbsolutePath());
+        }
         return null;
+    }
+
+    public static void refreshIconsInBackground(Context context, Runnable onDone) {
+        new Thread(() -> {
+            List<AppItem> items = fetchApps(context);
+            for (AppItem item : items) {
+                loadIconBitmap(context, item.url, true);
+            }
+            if (onDone != null) {
+                onDone.run();
+            }
+        }).start();
     }
 
     private static List<String> buildIconCandidates(String fullUrl) {

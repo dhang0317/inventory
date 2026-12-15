@@ -44,7 +44,11 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
         super.onReceive(context, intent);
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_REFRESH.equals(action)) {
+            // 1. 立即用快取更新清單（秒開不卡頓）
             refreshAllWidgets(context);
+            // 2. 背景靜默重抓所有最新圖示，抓完自動更新畫面
+            final Context appCtx = context.getApplicationContext();
+            FirestoreClient.refreshIconsInBackground(appCtx, () -> refreshAllWidgets(appCtx));
         } else if (ACTION_OPEN_URL.equals(action)) {
             String url = intent.getStringExtra(EXTRA_URL);
             String category = intent.getStringExtra(EXTRA_CATEGORY);
