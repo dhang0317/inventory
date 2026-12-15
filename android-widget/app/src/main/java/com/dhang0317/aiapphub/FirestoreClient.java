@@ -139,7 +139,7 @@ public class FirestoreClient {
         for (String candidate : candidates) {
             boolean isFallbackService = candidate.contains("google.com/s2/favicons")
                     || candidate.contains("gstatic.com/faviconV2");
-            Bitmap bmp = downloadBitmap(candidate);
+            Bitmap bmp = downloadBitmap(candidate, forceNetwork && !isFallbackService);
             if (bmp != null && bmp.getWidth() > 0 && bmp.getHeight() > 0) {
                 if (isFallbackService && bmp.getWidth() <= 16) {
                     if (lowResBackup == null) lowResBackup = bmp;
@@ -154,7 +154,7 @@ public class FirestoreClient {
         // 若標準路徑沒抓到高解析圖示，嘗試解析網頁 HTML 中的 <link rel="apple-touch-icon/icon">
         List<String> htmlIcons = scrapeHtmlIcons(appUrl);
         for (String iconUrl : htmlIcons) {
-            Bitmap bmp = downloadBitmap(iconUrl);
+            Bitmap bmp = downloadBitmap(iconUrl, forceNetwork);
             if (bmp != null && bmp.getWidth() > 0 && bmp.getHeight() > 0) {
                 Bitmap scaled = scaleBitmap(bmp, 128);
                 saveBitmapToCache(scaled, cacheFile);
@@ -176,12 +176,22 @@ public class FirestoreClient {
 
     public static void refreshIconsInBackground(Context context, Runnable onDone) {
         new Thread(() -> {
-            List<AppItem> items = fetchApps(context);
-            for (AppItem item : items) {
-                loadIconBitmap(context, item.url, true);
-            }
-            if (onDone != null) {
-                onDone.run();
+            try {
+                List<AppItem> items = fetchApps(context);
+                if (!items.isEmpty()) {
+                    java.util.concurrent.ExecutorService pool =
+                            java.util.concurrent.Executors.newFixedThreadPool(Math.min(6, items.size()));
+                    for (AppItem item : items) {
+                        pool.submit(() -> loadIconBitmap(context, item.url, true));
+                    }
+                    pool.shutdown();
+                    pool.awaitTermination(7, java.util.concurrent.TimeUnit.SECONDS);
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (onDone != null) {
+                    onDone.run();
+                }
             }
         }).start();
     }
@@ -293,13 +303,19 @@ public class FirestoreClient {
         return found;
     }
 
-    private static Bitmap downloadBitmap(String urlStr) {
+    private static Bitmap downloadBitmap(String urlStr, boolean bustCache) {
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            String target = urlStr;
+            if (bustCache) {
+                target += (target.contains("?") ? "&" : "?") + "_=" + System.currentTimeMillis();
+            }
+            conn = (HttpURLConnection) new URL(target).openConnection();
             conn.setInstanceFollowRedirects(true);
+            conn.setUseCaches(false);
             conn.setConnectTimeout(2500);
             conn.setReadTimeout(2500);
+            conn.setRequestProperty("Cache-Control", "no-cache");
             conn.setRequestProperty("User-Agent", "Mozilla/5.0");
             int code = conn.getResponseCode();
             if (code >= 200 && code < 300) {
