@@ -39,12 +39,27 @@
       animation: fadeIn 0.16s ease-out forwards;
     }
     .drag-ghost {
-      opacity: 0.35;
-      border-color: #71717a !important;
+      opacity: 0.25 !important;
+      background-color: #09090b !important;
+      border: 1.5px dashed #52525b !important;
+      transform: scale(0.98);
     }
-    .drag-chosen {
+    .drag-fallback {
+      opacity: 0.96 !important;
+      transform: scale(1.03) !important;
       border-color: #a1a1aa !important;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      background-color: #18181b !important;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.75) !important;
+      cursor: grabbing !important;
+    }
+    .sort-mode-card {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+    }
+    .sort-mode-card:active {
+      cursor: grabbing;
     }
   </style>
 </head>
@@ -59,6 +74,10 @@
         <span id="syncStatus" class="text-[11px] px-2 py-0.5 rounded-full bg-[#111111] border border-[#262626] text-zinc-500">同步中...</span>
       </div>
       <div class="flex items-center gap-2">
+        <button id="sortModeBtn" type="button"
+          class="px-3.5 py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-sm font-medium transition cursor-pointer">
+          排序
+        </button>
         <button id="refreshBtn" type="button" title="重新整理"
           class="px-3 py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-sm font-medium transition cursor-pointer">
           ↻
@@ -189,6 +208,8 @@
     let apps = [];
     let activeCategory = '全部';
     let cloudAvailable = true;
+    let isSortMode = false;
+    let sortableInstance = null;
 
     const syncStatusEl = document.getElementById('syncStatus');
 
@@ -479,26 +500,19 @@
         // 外層卡片容器（純黑背景上的 #111111 卡片與 #262626 細框線）
         const card = document.createElement('div');
         card.dataset.id = app.id;
-        card.className = 'group relative rounded-2xl bg-[#111111] hover:bg-[#18181b] border border-[#262626] hover:border-zinc-600 transition';
+        card.className = isSortMode
+          ? 'sort-mode-card group relative rounded-2xl bg-[#111111] border border-zinc-700/80 transition'
+          : 'group relative rounded-2xl bg-[#111111] hover:bg-[#18181b] border border-[#262626] hover:border-zinc-600 transition';
 
-        // 左側拖曳把手（支援電腦滑鼠與手機/平板觸控排序，不影響點擊卡片開啟連結）
-        const dragHandle = document.createElement('button');
-        dragHandle.type = 'button';
-        dragHandle.title = '拖曳排序';
-        dragHandle.setAttribute('aria-label', '拖曳排序');
-        dragHandle.className = 'drag-handle absolute left-2.5 top-1/2 -translate-y-1/2 p-2 rounded-lg text-zinc-600 hover:text-zinc-300 cursor-grab active:cursor-grabbing touch-none transition';
-        dragHandle.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="3.5" r="1.25"/><circle cx="10.5" cy="3.5" r="1.25"/><circle cx="5.5" cy="8" r="1.25"/><circle cx="10.5" cy="8" r="1.25"/><circle cx="5.5" cy="12.5" r="1.25"/><circle cx="10.5" cy="12.5" r="1.25"/></svg>';
-        dragHandle.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-        });
-
-        // 主體為標準語意化 <a> 超連結，Safari / iPadOS / 任何瀏覽器點擊都會直接開啟
+        // 主體為標準語意化 <a> 超連結；排序模式下暫停跳轉，整張卡片任意位置皆可直接拖曳
         const link = document.createElement('a');
         link.href = targetUrl;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.className = 'flex items-center gap-4 py-6 pl-12 pr-28 min-h-[108px] rounded-2xl focus:outline-none focus:ring-2 focus:ring-zinc-600';
+        link.draggable = false;
+        link.className = isSortMode
+          ? 'flex items-center gap-4 py-6 pl-5 pr-14 min-h-[108px] rounded-2xl pointer-events-none select-none'
+          : 'flex items-center gap-4 py-6 pl-5 pr-28 min-h-[108px] rounded-2xl focus:outline-none focus:ring-2 focus:ring-zinc-600';
 
         // 左側：自動抓取的網站真實 Icon
         const iconEl = createAppIconElement(app);
@@ -525,36 +539,44 @@
         infoDiv.appendChild(subEl);
         link.appendChild(infoDiv);
 
-        // 右側獨立操作按鈕列（隔離事件防止觸發 <a> 跳轉）
-        const actionsDiv = document.createElement('div');
-        actionsDiv.className = 'absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1';
-
-        const editBtn = document.createElement('button');
-        editBtn.type = 'button';
-        editBtn.textContent = '編輯';
-        editBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-zinc-800 transition cursor-pointer';
-        editBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          openEditModal(app.id);
-        });
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.textContent = '刪除';
-        delBtn.className = 'px-2 py-1.5 rounded-lg text-xs text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition cursor-pointer';
-        delBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          openDeleteConfirm(app.id);
-        });
-
-        actionsDiv.appendChild(editBtn);
-        actionsDiv.appendChild(delBtn);
-
-        card.appendChild(dragHandle);
         card.appendChild(link);
-        card.appendChild(actionsDiv);
+
+        if (isSortMode) {
+          // 排序模式右側顯示清晰拖曳圖示（避免誤觸編輯或刪除）
+          const gripHint = document.createElement('div');
+          gripHint.className = 'absolute right-5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none';
+          gripHint.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/></svg>';
+          card.appendChild(gripHint);
+        } else {
+          // 正常模式右側獨立操作按鈕列（隔離事件防止觸發 <a> 跳轉）
+          const actionsDiv = document.createElement('div');
+          actionsDiv.className = 'absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.textContent = '編輯';
+          editBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-zinc-800 transition cursor-pointer';
+          editBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openEditModal(app.id);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.textContent = '刪除';
+          delBtn.className = 'px-2 py-1.5 rounded-lg text-xs text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition cursor-pointer';
+          delBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openDeleteConfirm(app.id);
+          });
+
+          actionsDiv.appendChild(editBtn);
+          actionsDiv.appendChild(delBtn);
+          card.appendChild(actionsDiv);
+        }
+
         appGrid.appendChild(card);
       });
     }
@@ -676,12 +698,21 @@
       const appGrid = document.getElementById('appGrid');
       if (!appGrid || typeof window.Sortable === 'undefined') return;
 
-      window.Sortable.create(appGrid, {
-        animation: 180,
-        handle: '.drag-handle',
+      sortableInstance = window.Sortable.create(appGrid, {
+        disabled: !isSortMode,
+        animation: 220,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        forceFallback: true,
+        fallbackOnBody: true,
+        fallbackTolerance: 3,
+        swapThreshold: 0.65,
         ghostClass: 'drag-ghost',
-        chosenClass: 'drag-chosen',
+        fallbackClass: 'drag-fallback',
+        onStart: () => {
+          if (navigator.vibrate) navigator.vibrate(12);
+        },
         onEnd: () => {
+          if (navigator.vibrate) navigator.vibrate(8);
           const orderedIds = Array.from(appGrid.children)
             .map((el) => el.dataset.id)
             .filter(Boolean);
@@ -705,6 +736,21 @@
           persistOrder();
         }
       });
+    }
+
+    function toggleSortMode() {
+      isSortMode = !isSortMode;
+      if (sortableInstance) {
+        sortableInstance.option('disabled', !isSortMode);
+      }
+      const btn = document.getElementById('sortModeBtn');
+      if (btn) {
+        btn.textContent = isSortMode ? '完成' : '排序';
+        btn.className = isSortMode
+          ? 'px-3.5 py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 text-sm font-semibold transition cursor-pointer'
+          : 'px-3.5 py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-sm font-medium transition cursor-pointer';
+      }
+      renderGrid();
     }
 
     // 自訂刪除確認視窗（不使用原生 confirm()）
@@ -752,6 +798,7 @@
     }
 
     // 綁定按鈕事件
+    document.getElementById('sortModeBtn').addEventListener('click', toggleSortMode);
     document.getElementById('refreshBtn').addEventListener('click', () => {
       window.location.reload();
     });
