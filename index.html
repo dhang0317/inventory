@@ -224,12 +224,15 @@
       }
     }
 
-    // 自動補齊 https:// 並清理空白
+    // 自動補齊 https://（若只輸入如 google 則自動補上 .com）並清理空白
     function normalizeUrl(rawUrl) {
       const trimmed = String(rawUrl || '').trim();
       if (!trimmed) return '';
       if (/^https?:\/\//i.test(trimmed)) {
         return trimmed;
+      }
+      if (!trimmed.includes('.') && !trimmed.includes('/') && !trimmed.includes(':')) {
+        return 'https://' + trimmed + '.com';
       }
       return 'https://' + trimmed;
     }
@@ -283,7 +286,11 @@
           }
         }
 
-        // 2. 優先使用 Google 高解析 Favicon 服務（支援完整網址與網域，速度快且不怕 CORS/404 連鎖等待）
+        // 2. 優先使用 Google FaviconV2 與 s2 高解析服務（支援完整網址與網域，速度快且自動轉 PNG）
+        pushUnique(
+          `https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=${encodeURIComponent(fullUrl)}&size=128`,
+          true
+        );
         pushUnique(
           `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(fullUrl)}&sz=128`,
           true
