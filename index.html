@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>AI App Hub</title>
+  <title>App</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -11,7 +11,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="AI App Hub">
+  <meta name="apple-mobile-web-app-title" content="App">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,13 +55,19 @@
     <!-- 極簡頂部列 -->
     <header class="flex items-center justify-between gap-4 mb-6">
       <div class="flex items-center gap-3">
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-white">AI App Hub</h1>
+        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-white">App</h1>
         <span id="syncStatus" class="text-[11px] px-2 py-0.5 rounded-full bg-[#111111] border border-[#262626] text-zinc-500">同步中...</span>
       </div>
-      <button id="openAddBtn" type="button"
-        class="px-4 py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 active:bg-zinc-300 text-sm font-semibold transition cursor-pointer">
-        + 新增 App
-      </button>
+      <div class="flex items-center gap-2">
+        <button id="refreshBtn" type="button" title="重新整理"
+          class="px-3 py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-sm font-medium transition cursor-pointer">
+          ↻
+        </button>
+        <button id="openAddBtn" type="button"
+          class="px-4 py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 active:bg-zinc-300 text-sm font-semibold transition cursor-pointer">
+          + 新增 App
+        </button>
+      </div>
     </header>
 
     <!-- 動態自訂分類篩選列 (僅顯示實際有 App 的分類) -->
@@ -746,6 +752,9 @@
     }
 
     // 綁定按鈕事件
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      window.location.reload();
+    });
     document.getElementById('openAddBtn').addEventListener('click', openAddModal);
     document.getElementById('emptyAddBtn').addEventListener('click', openAddModal);
     document.getElementById('closeModalBtn').addEventListener('click', closeModal);

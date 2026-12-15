@@ -1,6 +1,6 @@
 {
-  "name": "AI App Hub",
-  "short_name": "AI App Hub",
+  "name": "App",
+  "short_name": "App",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

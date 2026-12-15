@@ -95,7 +95,8 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
             Context context, AppWidgetManager mgr, int appWidgetId, int layoutRes, String mode, Class<?> providerCls) {
         RemoteViews views = new RemoteViews(context.getPackageName(), layoutRes);
 
-        Intent hubIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(FirestoreClient.HUB_URL));
+        Intent hubIntent = new Intent(context, MainActivity.class);
+        hubIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent hubPi = PendingIntent.getActivity(
                 context, appWidgetId * 10 + 1, hubIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_title, hubPi);
