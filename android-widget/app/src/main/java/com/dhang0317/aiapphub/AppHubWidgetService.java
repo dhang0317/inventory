@@ -55,7 +55,7 @@ public class AppHubWidgetService extends RemoteViewsService {
             }
             pool.shutdown();
             try {
-                pool.awaitTermination(10, TimeUnit.SECONDS);
+                pool.awaitTermination(4, TimeUnit.SECONDS);
             } catch (InterruptedException ignored) {
             }
         }

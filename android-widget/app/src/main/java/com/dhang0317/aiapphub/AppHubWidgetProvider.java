@@ -44,7 +44,6 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
         super.onReceive(context, intent);
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_REFRESH.equals(action)) {
-            FirestoreClient.clearIconCache(context);
             refreshAllWidgets(context);
         } else if (ACTION_OPEN_URL.equals(action)) {
             String url = intent.getStringExtra(EXTRA_URL);
@@ -89,6 +88,12 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
         PendingIntent hubPi = PendingIntent.getActivity(
                 context, appWidgetId * 10 + 1, hubIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_title, hubPi);
+
+        Intent addIntent = new Intent(context, QuickAddActivity.class);
+        addIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent addPi = PendingIntent.getActivity(
+                context, appWidgetId * 10 + 4, addIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        views.setOnClickPendingIntent(R.id.widget_add, addPi);
 
         Intent refreshIntent = new Intent(context, providerCls);
         refreshIntent.setAction(ACTION_REFRESH);

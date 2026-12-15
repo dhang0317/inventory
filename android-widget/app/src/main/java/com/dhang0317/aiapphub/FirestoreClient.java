@@ -65,6 +65,40 @@ public class FirestoreClient {
         return new ArrayList<>();
     }
 
+    public static boolean addApp(Context context, String name, String rawUrl, String category) {
+        try {
+            String url = normalizeUrl(rawUrl);
+            String docId = "app-" + System.currentTimeMillis();
+            String endpoint = "https://firestore.googleapis.com/v1/projects/inventory-a86f7/databases/(default)/documents/apps?documentId="
+                    + URLEncoder.encode(docId, "UTF-8");
+
+            JSONObject fields = new JSONObject();
+            fields.put("name", new JSONObject().put("stringValue", name));
+            fields.put("url", new JSONObject().put("stringValue", url));
+            fields.put("category", new JSONObject().put("stringValue", category == null ? "" : category));
+            fields.put("note", new JSONObject().put("stringValue", ""));
+            fields.put("order", new JSONObject().put("integerValue", String.valueOf(-System.currentTimeMillis() / 1000)));
+            fields.put("createdAt", new JSONObject().put("integerValue", String.valueOf(System.currentTimeMillis())));
+
+            JSONObject payload = new JSONObject();
+            payload.put("fields", fields);
+
+            HttpURLConnection conn = (HttpURLConnection) new URL(endpoint).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            byte[] bytes = payload.toString().getBytes(StandardCharsets.UTF_8);
+            conn.getOutputStream().write(bytes);
+            int code = conn.getResponseCode();
+            conn.disconnect();
+            return code >= 200 && code < 300;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public static void clearIconCache(Context context) {
         File dir = new File(context.getCacheDir(), "app_icons");
         if (dir.exists() && dir.isDirectory()) {
@@ -332,6 +366,9 @@ public class FirestoreClient {
         String s = raw == null ? "" : raw.trim();
         if (s.isEmpty()) return HUB_URL;
         if (s.startsWith("http://") || s.startsWith("https://")) return s;
+        if (!s.contains(".") && !s.contains("/") && !s.contains(":")) {
+            return "https://" + s + ".com";
+        }
         return "https://" + s;
     }
 }
