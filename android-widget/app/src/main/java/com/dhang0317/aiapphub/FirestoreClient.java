@@ -215,30 +215,34 @@ public class FirestoreClient {
                 }
                 if (!basePath.isEmpty() && !basePath.equals("/")) {
                     String subBase = origin + basePath;
-                    urls.add(subBase + "/apple-touch-icon.png");
                     urls.add(subBase + "/icon-192.png");
+                    urls.add(subBase + "/icon-512.png");
+                    urls.add(subBase + "/apple-touch-icon.png");
+                    urls.add(subBase + "/icons/icon-192.png");
+                    urls.add(subBase + "/icons/icon-512.png");
                     urls.add(subBase + "/icon.png");
                     urls.add(subBase + "/favicon.png");
                 }
             }
 
-            // 2. Google FaviconV2（自動將 SVG / ICO / HTML icon 轉成高解析 PNG，速度快）
+            // 2. 優先直連網站根目錄自有高解析圖示（避免被 Google 舊快取覆蓋）
+            urls.add(origin + "/icon-192.png");
+            urls.add(origin + "/icon-512.png");
+            urls.add(origin + "/apple-touch-icon.png");
+            urls.add(origin + "/icons/icon-192.png");
+            urls.add(origin + "/icons/icon-512.png");
+            urls.add(origin + "/icon.png");
+            urls.add(origin + "/favicon.png");
+
+            // 3. Google FaviconV2 與 s2 高解析服務（適合 Google 等外部網站）
             String encodedUrl = URLEncoder.encode(fullUrl, "UTF-8");
             urls.add("https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url="
                     + encodedUrl + "&size=128");
-
-            // 3. Google s2 favicons（完整網址與網域備援）
             urls.add("https://www.google.com/s2/favicons?domain_url=" + encodedUrl + "&sz=128");
             urls.add("https://www.google.com/s2/favicons?domain=" + URLEncoder.encode(host, "UTF-8") + "&sz=128");
 
-            // 4. 根目錄常見高解析圖示
-            urls.add(origin + "/apple-touch-icon.png");
-            urls.add(origin + "/icon-192.png");
-            urls.add(origin + "/icon.png");
-            urls.add(origin + "/favicon.png");
+            // 4. 傳統 favicon.ico 與 DuckDuckGo 備援
             urls.add(origin + "/favicon.ico");
-
-            // 5. DuckDuckGo 備援
             urls.add("https://icons.duckduckgo.com/ip3/" + URLEncoder.encode(host, "UTF-8") + ".ico");
         } catch (Exception ignored) {
         }
