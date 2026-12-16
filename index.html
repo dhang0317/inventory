@@ -275,6 +275,7 @@
     }
 
     // 產生網站真實 Icon 候選清單（支援子路徑如 github.io/repo、根目錄與多組 Favicon 服務備援）
+    const ICON_BUST = Date.now();
     function getIconSources(app) {
       const fullUrl = normalizeUrl(app.url);
       if (!fullUrl) return [];
@@ -284,7 +285,11 @@
       const pushUnique = (url, isFallbackService = false) => {
         if (!url || seen.has(url)) return;
         seen.add(url);
-        sources.push({ url, isFallbackService });
+        // 直接抓網站自有圖示時加上時間戳防快取，確保網站換新 Icon 後重整就會立即更新
+        const finalUrl = isFallbackService
+          ? url
+          : `${url}${url.includes('?') ? '&' : '?'}_=${ICON_BUST}`;
+        sources.push({ url: finalUrl, isFallbackService });
       };
 
       try {
