@@ -18,6 +18,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      /* 同心圓角規範（Concentric Border Radius）計算結果 */
+      --card-r: 24px;
+      --card-b: 1px;
+      /* card(24, b=1, p=20) -> offset=21 (>12, <48, t=0.25), natural=16 -> 13px */
+      --icon-box-r: 13px;
+      /* icon-box(13, b=1, p=9) -> offset=10 (>6.5, <26, t=0.18), natural=8 -> 7px */
+      --icon-img-r: 7px;
+      /* modal(20, b=1, p=20) -> offset=21 (>10, <40, t=0.37), natural=12 -> 11px */
+      --modal-r: 20px;
+      --modal-ctrl-r: 11px;
+    }
     body {
       font-family: 'Inter', 'Noto Sans TC', sans-serif;
       background-color: #000000;
@@ -112,10 +124,10 @@
 
   <!-- ================= 新增 / 編輯 Modal ================= -->
   <div id="appModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-    <div class="modal-panel w-full max-w-md rounded-2xl bg-[#111111] border border-[#262626] shadow-2xl overflow-hidden">
+    <div class="modal-panel w-full max-w-md rounded-[var(--modal-r)] bg-[#111111] border border-[#262626] shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-[#262626] flex items-center justify-between">
         <h2 id="modalTitle" class="text-base font-semibold text-white">新增 App</h2>
-        <button id="closeModalBtn" type="button" class="text-zinc-400 hover:text-white text-sm px-2.5 py-1.5 rounded-lg hover:bg-zinc-800 transition cursor-pointer">
+        <button id="closeModalBtn" type="button" class="text-zinc-400 hover:text-white text-sm px-2.5 py-1.5 rounded-[var(--modal-ctrl-r)] hover:bg-zinc-800 transition cursor-pointer">
           關閉
         </button>
       </div>
@@ -127,21 +139,21 @@
         <div>
           <label for="nameInput" class="block text-xs font-medium text-zinc-400 mb-1.5">App 名稱</label>
           <input id="nameInput" type="text" required placeholder="例如：Vocu 單字庫"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
+            class="w-full px-3.5 py-2.5 rounded-[var(--modal-ctrl-r)] bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
         </div>
 
         <!-- 2. 網址 Link -->
         <div>
           <label for="urlInput" class="block text-xs font-medium text-zinc-400 mb-1.5">網址 Link</label>
           <input id="urlInput" type="text" required placeholder="https://..."
-            class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white font-mono placeholder:text-zinc-600">
+            class="w-full px-3.5 py-2.5 rounded-[var(--modal-ctrl-r)] bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white font-mono placeholder:text-zinc-600">
         </div>
 
         <!-- 3. 自訂分類 -->
         <div>
           <label for="categoryInput" class="block text-xs font-medium text-zinc-400 mb-1.5">分類（選填，可自行輸入新名稱）</label>
           <input id="categoryInput" type="text" list="categorySuggestions" placeholder="例如：學習、工具（可留空）"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
+            class="w-full px-3.5 py-2.5 rounded-[var(--modal-ctrl-r)] bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
           <datalist id="categorySuggestions"></datalist>
         </div>
 
@@ -149,17 +161,17 @@
         <div>
           <label for="noteInput" class="block text-xs font-medium text-zinc-400 mb-1.5">備註（選填）</label>
           <input id="noteInput" type="text" placeholder="簡短說明用途（可留空）"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
+            class="w-full px-3.5 py-2.5 rounded-[var(--modal-ctrl-r)] bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
         </div>
 
         <!-- 送出按鈕 -->
         <div class="pt-2 flex items-center justify-end gap-2">
           <button id="cancelModalBtn" type="button"
-            class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium transition cursor-pointer">
+            class="px-4 py-2.5 rounded-[var(--modal-ctrl-r)] bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium transition cursor-pointer">
             取消
           </button>
           <button id="submitBtn" type="submit"
-            class="px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black text-sm font-semibold transition cursor-pointer">
+            class="px-5 py-2.5 rounded-[var(--modal-ctrl-r)] bg-white hover:bg-zinc-200 text-black text-sm font-semibold transition cursor-pointer">
             儲存
           </button>
         </div>
@@ -169,11 +181,11 @@
 
   <!-- ================= 自訂刪除確認 Modal ================= -->
   <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-    <div class="modal-panel w-full max-w-xs rounded-2xl bg-[#111111] border border-[#262626] p-5 shadow-2xl">
+    <div class="modal-panel w-full max-w-xs rounded-[var(--modal-r)] bg-[#111111] border border-[#262626] p-5 shadow-2xl">
       <p id="confirmText" class="text-sm text-zinc-200 mb-5">確定要刪除此項目嗎？</p>
       <div class="flex justify-end gap-2">
-        <button id="confirmCancelBtn" type="button" class="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium cursor-pointer">取消</button>
-        <button id="confirmOkBtn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer">刪除</button>
+        <button id="confirmCancelBtn" type="button" class="px-3.5 py-2 rounded-[var(--modal-ctrl-r)] bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-medium cursor-pointer">取消</button>
+        <button id="confirmOkBtn" type="button" class="px-3.5 py-2 rounded-[var(--modal-ctrl-r)] bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer">刪除</button>
       </div>
     </div>
   </div>
@@ -352,10 +364,20 @@
       return sources;
     }
 
+    // 同心圓角半徑計算函式（含邊框扣除、最小下限與大內距回彈過渡）
+    function calcConcentricRadius(outerR, border, padding, naturalR) {
+      const offset = border + padding;
+      const minR = outerR / 2;
+      if (offset <= minR) return Math.round(outerR - offset);
+      if (offset >= outerR * 2) return naturalR;
+      const t = (offset - minR) / (outerR * 2 - minR);
+      return Math.round(minR + t * (naturalR - minR));
+    }
+
     // 建立自動抓取網站 Icon 的元素（載入成功前先顯示首字母，避免破圖閃爍）
     function createAppIconElement(app) {
       const wrapper = document.createElement('div');
-      wrapper.className = 'relative w-14 h-14 rounded-2xl bg-[#1A1A1A] border border-[#262626] flex items-center justify-center overflow-hidden shrink-0';
+      wrapper.className = 'relative w-14 h-14 rounded-[var(--icon-box-r)] bg-[#1A1A1A] border border-[#262626] flex items-center justify-center overflow-hidden shrink-0';
 
       const fallbackLetter = (app.name || 'A').trim().charAt(0).toUpperCase();
       const letterSpan = document.createElement('span');
@@ -372,7 +394,7 @@
       img.alt = '';
       img.referrerPolicy = 'no-referrer';
       img.decoding = 'async';
-      img.className = 'w-9 h-9 object-contain rounded-lg hidden';
+      img.className = 'w-9 h-9 object-contain rounded-[var(--icon-img-r)] hidden';
 
       let index = 0;
       let lowResBackup = null;
@@ -512,8 +534,8 @@
         const card = document.createElement('div');
         card.dataset.id = app.id;
         card.className = isSortMode
-          ? 'sort-mode-card group relative rounded-2xl bg-[#111111] border border-zinc-700/80 transition'
-          : 'group relative rounded-2xl bg-[#111111] hover:bg-[#18181b] border border-[#262626] hover:border-zinc-600 transition';
+          ? 'sort-mode-card group relative rounded-[var(--card-r)] bg-[#111111] border border-zinc-700/80 transition'
+          : 'group relative rounded-[var(--card-r)] bg-[#111111] hover:bg-[#18181b] border border-[#262626] hover:border-zinc-600 transition';
 
         // 主體為標準語意化 <a> 超連結；排序模式下暫停跳轉，整張卡片任意位置皆可直接拖曳
         const link = document.createElement('a');
@@ -522,8 +544,8 @@
         link.rel = 'noopener noreferrer';
         link.draggable = false;
         link.className = isSortMode
-          ? 'flex items-center gap-4 py-6 pl-5 pr-14 min-h-[108px] rounded-2xl pointer-events-none select-none'
-          : 'flex items-center gap-4 py-6 pl-5 pr-28 min-h-[108px] rounded-2xl focus:outline-none focus:ring-2 focus:ring-zinc-600';
+          ? 'flex items-center gap-4 py-6 pl-5 pr-14 min-h-[108px] rounded-[var(--card-r)] pointer-events-none select-none'
+          : 'flex items-center gap-4 py-6 pl-5 pr-28 min-h-[108px] rounded-[var(--card-r)] focus:outline-none focus:ring-2 focus:ring-zinc-600';
 
         // 左側：自動抓取的網站真實 Icon
         const iconEl = createAppIconElement(app);
