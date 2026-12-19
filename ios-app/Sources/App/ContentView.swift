@@ -40,7 +40,7 @@ struct HubWebView: UIViewRepresentable {
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             if let target = navigationAction.request.url,
                let host = target.host,
-               host.lowercased() != "dhang0317.github.io" {
+               host.lowercased() != "inventory-amber-xi.vercel.app" {
                 UIApplication.shared.open(target)
                 decisionHandler(.cancel)
                 return

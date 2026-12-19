@@ -27,7 +27,7 @@ public struct HubAppItem: Identifiable, Codable, Hashable {
 }
 
 public enum FirestoreService {
-    public static let hubURL = "https://dhang0317.github.io/inventory/"
+    public static let hubURL = "https://inventory-amber-xi.vercel.app/"
     private static let endpoint = "https://firestore.googleapis.com/v1/projects/inventory-a86f7/databases/(default)/documents/apps?pageSize=50"
 
     public static func fetchApps() async -> [HubAppItem] {

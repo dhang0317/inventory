@@ -27,7 +27,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class FirestoreClient {
-    public static final String HUB_URL = "https://dhang0317.github.io/inventory/";
+    public static final String HUB_URL = "https://inventory-amber-xi.vercel.app/";
     private static final String FIRESTORE_URL =
             "https://firestore.googleapis.com/v1/projects/inventory-a86f7/databases/(default)/documents/apps?pageSize=50";
     private static final String PREFS = "ai_app_hub_cache";

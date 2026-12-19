@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (uri != null && "dhang0317.github.io".equalsIgnoreCase(uri.getHost())) {
+                if (uri != null && "inventory-amber-xi.vercel.app".equalsIgnoreCase(uri.getHost())) {
                     return false;
                 }
                 if (uri != null) {
