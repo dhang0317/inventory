@@ -34,13 +34,14 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (uri != null && "inventory-amber-xi.vercel.app".equalsIgnoreCase(uri.getHost())) {
+                if (uri != null && "dhang0317.github.io".equalsIgnoreCase(uri.getHost())
+                        && uri.getPath() != null && uri.getPath().startsWith("/inventory")) {
                     return false;
                 }
                 if (uri != null) {
