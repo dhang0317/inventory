@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
                 }
                 if (uri != null) {
                     Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                    intent.putExtra(android.provider.Browser.EXTRA_APPLICATION_ID, getPackageName());
                     startActivity(intent);
                     return true;
                 }

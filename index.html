@@ -540,7 +540,7 @@
         // 主體為標準語意化 <a> 超連結；排序模式下暫停跳轉，整張卡片任意位置皆可直接拖曳
         const link = document.createElement('a');
         link.href = targetUrl;
-        link.target = '_blank';
+        link.target = 'hub_' + String(app.id || 'app').replace(/[^a-zA-Z0-9_]/g, '_');
         link.rel = 'noopener noreferrer';
         link.draggable = false;
         link.className = isSortMode

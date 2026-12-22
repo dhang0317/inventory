@@ -66,6 +66,7 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
                 url = FirestoreClient.HUB_URL;
             }
             Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            browserIntent.putExtra(android.provider.Browser.EXTRA_APPLICATION_ID, context.getPackageName());
             browserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(browserIntent);
         }
