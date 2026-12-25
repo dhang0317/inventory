@@ -102,12 +102,6 @@ public class AppHubWidgetProvider extends AppWidgetProvider {
                 context, appWidgetId * 10 + 1, hubIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         views.setOnClickPendingIntent(R.id.widget_title, hubPi);
 
-        Intent sortIntent = new Intent(context, QuickSortActivity.class);
-        sortIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        PendingIntent sortPi = PendingIntent.getActivity(
-                context, appWidgetId * 10 + 5, sortIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        views.setOnClickPendingIntent(R.id.widget_sort, sortPi);
-
         Intent addIntent = new Intent(context, QuickAddActivity.class);
         addIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent addPi = PendingIntent.getActivity(

@@ -27,12 +27,6 @@
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.Dialog" />
 
-        <activity
-            android:name=".QuickSortActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.Dialog" />
-
         <!-- 1. 清單版（大圖示＋名稱） -->
         <receiver
             android:name=".AppHubWidgetProvider"
