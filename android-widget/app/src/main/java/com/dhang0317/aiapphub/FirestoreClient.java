@@ -366,15 +366,23 @@ public class FirestoreClient {
                 String category = readString(fields, "category", "").trim();
                 String note = readString(fields, "note", "").trim();
                 Double order = readDouble(fields, "order");
+                Double slotVal = readDouble(fields, "slot");
+                Integer slot = slotVal != null && slotVal >= 0 ? slotVal.intValue() : null;
                 Double createdAtVal = readDouble(fields, "createdAt");
                 long createdAt = createdAtVal != null ? createdAtVal.longValue() : 0L;
 
-                list.add(new AppItem(id, name, url, category, note, order, createdAt));
+                list.add(new AppItem(id, name, url, category, note, order, slot, createdAt));
             }
         } catch (Exception ignored) {
         }
 
         Collections.sort(list, (a, b) -> {
+            if (a.slot != null && b.slot != null && !a.slot.equals(b.slot)) {
+                return Integer.compare(a.slot, b.slot);
+            }
+            if ((a.slot != null) != (b.slot != null)) {
+                return a.slot != null ? -1 : 1;
+            }
             if (a.order != null && b.order != null && Double.compare(a.order, b.order) != 0) {
                 return Double.compare(a.order, b.order);
             }

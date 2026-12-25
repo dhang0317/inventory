@@ -38,13 +38,49 @@ public class AppHubWidgetService extends RemoteViewsService {
         public void onCreate() {
         }
 
+        private boolean usesFreeSlots() {
+            return AppHubWidgetProvider.MODE_GRID_ICON_4.equals(mode)
+                    || AppHubWidgetProvider.MODE_GRID_LABEL_4.equals(mode)
+                    || AppHubWidgetProvider.MODE_FULLSCREEN.equals(mode);
+        }
+
+        private List<AppItem> buildSlotList(List<AppItem> raw) {
+            if (raw.isEmpty()) return new ArrayList<>();
+            Map<Integer, AppItem> slotMap = new java.util.HashMap<>();
+            List<AppItem> unslotted = new ArrayList<>();
+            for (AppItem item : raw) {
+                if (item.slot != null && item.slot >= 0 && !slotMap.containsKey(item.slot)) {
+                    slotMap.put(item.slot, item);
+                } else {
+                    unslotted.add(item);
+                }
+            }
+            int cursor = 0;
+            for (AppItem item : unslotted) {
+                while (slotMap.containsKey(cursor)) cursor++;
+                slotMap.put(cursor, item);
+                cursor++;
+            }
+            int maxSlot = 0;
+            for (Integer s : slotMap.keySet()) {
+                if (s > maxSlot) maxSlot = s;
+            }
+            int totalCells = ((maxSlot / 4) + 1) * 4;
+            List<AppItem> result = new ArrayList<>(totalCells);
+            for (int s = 0; s < totalCells; s++) {
+                result.add(slotMap.get(s));
+            }
+            return result;
+        }
+
         @Override
         public void onDataSetChanged() {
-            items = FirestoreClient.fetchApps(context);
+            List<AppItem> fetched = FirestoreClient.fetchApps(context);
             iconMap.clear();
-            for (final AppItem item : items) {
+            for (final AppItem item : fetched) {
                 iconMap.put(item.id, DuotoneIconRenderer.render(item));
             }
+            items = usesFreeSlots() ? buildSlotList(fetched) : fetched;
         }
 
         @Override
@@ -83,6 +119,15 @@ public class AppHubWidgetService extends RemoteViewsService {
 
             RemoteViews rv = new RemoteViews(context.getPackageName(), layoutId);
 
+            if (item == null) {
+                rv.setViewVisibility(R.id.item_icon, View.INVISIBLE);
+                rv.setViewVisibility(R.id.item_badge, View.GONE);
+                if (showName) {
+                    rv.setViewVisibility(R.id.item_name, View.INVISIBLE);
+                }
+                return rv;
+            }
+
             Bitmap bmp = iconMap.get(item.id);
             if (bmp != null) {
                 rv.setImageViewBitmap(R.id.item_icon, bmp);
@@ -95,6 +140,7 @@ public class AppHubWidgetService extends RemoteViewsService {
             }
 
             if (showName) {
+                rv.setViewVisibility(R.id.item_name, View.VISIBLE);
                 rv.setTextViewText(R.id.item_name, item.name);
             }
 

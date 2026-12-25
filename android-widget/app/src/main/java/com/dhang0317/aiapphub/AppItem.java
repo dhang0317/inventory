@@ -7,15 +7,17 @@ public class AppItem {
     public final String category;
     public final String note;
     public final Double order;
+    public final Integer slot;
     public final long createdAt;
 
-    public AppItem(String id, String name, String url, String category, String note, Double order, long createdAt) {
+    public AppItem(String id, String name, String url, String category, String note, Double order, Integer slot, long createdAt) {
         this.id = id;
         this.name = name;
         this.url = url;
         this.category = category;
         this.note = note;
         this.order = order;
+        this.slot = slot;
         this.createdAt = createdAt;
     }
 
