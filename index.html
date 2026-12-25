@@ -575,11 +575,38 @@
         card.appendChild(link);
 
         if (isSortMode) {
-          // 排序模式右側顯示清晰拖曳圖示（避免誤觸編輯或刪除）
-          const gripHint = document.createElement('div');
-          gripHint.className = 'absolute right-5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none';
-          gripHint.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/></svg>';
-          card.appendChild(gripHint);
+          // 排序模式右側提供「↑ / ↓」快速調整順序按鈕（同時仍支援整張卡片拖曳排序）
+          const sortActions = document.createElement('div');
+          sortActions.className = 'absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1';
+
+          const moveIdx = apps.findIndex(a => a.id === app.id);
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.textContent = '↑';
+          upBtn.title = '往前移動';
+          upBtn.disabled = moveIdx <= 0;
+          upBtn.className = 'w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-30 text-sm font-bold flex items-center justify-center cursor-pointer';
+          upBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            moveApp(app.id, -1);
+          });
+
+          const downBtn = document.createElement('button');
+          downBtn.type = 'button';
+          downBtn.textContent = '↓';
+          downBtn.title = '往後移動';
+          downBtn.disabled = moveIdx === -1 || moveIdx >= apps.length - 1;
+          downBtn.className = 'w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-30 text-sm font-bold flex items-center justify-center cursor-pointer';
+          downBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            moveApp(app.id, 1);
+          });
+
+          sortActions.appendChild(upBtn);
+          sortActions.appendChild(downBtn);
+          card.appendChild(sortActions);
         } else {
           // 正常模式右側獨立操作按鈕列（隔離事件防止觸發 <a> 跳轉）
           const actionsDiv = document.createElement('div');
@@ -769,6 +796,19 @@
           persistOrder();
         }
       });
+    }
+
+    function moveApp(id, delta) {
+      const idx = apps.findIndex(a => a.id === id);
+      if (idx === -1) return;
+      const target = idx + delta;
+      if (target < 0 || target >= apps.length) return;
+      const temp = apps[idx];
+      apps[idx] = apps[target];
+      apps[target] = temp;
+      if (navigator.vibrate) navigator.vibrate(8);
+      renderGrid();
+      persistOrder();
     }
 
     function toggleSortMode() {
