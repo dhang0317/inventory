@@ -107,13 +107,54 @@
       color: var(--accent);
     }
     .drag-ghost {
-      opacity: 0.25 !important;
-      transform: scale(0.95);
+      opacity: 1 !important;
+      transform: scale(0.96);
+      border-radius: 18px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .drag-ghost > * {
+      opacity: 0 !important;
+      visibility: hidden !important;
     }
     .drag-fallback {
-      opacity: 0.96 !important;
-      transform: scale(1.06) !important;
+      opacity: 1 !important;
+      transform: scale(1.08) !important;
       cursor: grabbing !important;
+      z-index: 9999 !important;
+      pointer-events: none !important;
+      filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.85));
+    }
+    .drag-fallback .tile-del-btn {
+      display: none !important;
+    }
+    .empty-slot-edit {
+      min-height: 78px;
+      border-radius: 17px;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.015);
+      transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.14s ease;
+    }
+    @media (min-width: 640px) {
+      .empty-slot-edit {
+        min-height: 88px;
+        border-radius: 19px;
+      }
+    }
+    .drop-target-active {
+      border-radius: 18px;
+      border-color: rgba(255, 255, 255, 0.5) !important;
+      background: rgba(255, 255, 255, 0.07) !important;
+      transform: scale(1.03);
+    }
+    .slot-dragging-source > * {
+      opacity: 0 !important;
+      visibility: hidden !important;
+    }
+    .slot-dragging-source {
+      border-radius: 18px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.03);
     }
     .sort-mode-card {
       touch-action: none;
@@ -522,13 +563,206 @@
       return box;
     }
 
-    // 渲染 App 卡片網格（4 欄圖示磚）
+    // 建立 4 欄自由格位對照表（支援留空任意格子，向下相容無 slot 的舊資料）
+    function buildSlotMap(list) {
+      const slotMap = new Map();
+      const unslotted = [];
+
+      list.forEach(app => {
+        if (typeof app.slot === 'number' && Number.isInteger(app.slot) && app.slot >= 0 && !slotMap.has(app.slot)) {
+          slotMap.set(app.slot, app);
+        } else {
+          unslotted.push(app);
+        }
+      });
+
+      let cursor = 0;
+      unslotted.forEach(app => {
+        while (slotMap.has(cursor)) cursor++;
+        slotMap.set(cursor, app);
+        app.slot = cursor;
+        cursor++;
+      });
+
+      return slotMap;
+    }
+
+    // 自由格位拖曳（零殘影、不重疊、支援直接放進空格或與目標格互換）
+    function attachSlotDrag(wrapper, app, currentSlot) {
+      let startX = 0, startY = 0;
+      let isDragging = false;
+      let cloneEl = null;
+      let activeTarget = null;
+      let suppressClick = false;
+      let rect = null;
+
+      const clearTarget = () => {
+        if (activeTarget) {
+          activeTarget.classList.remove('drop-target-active');
+          activeTarget = null;
+        }
+      };
+
+      const onPointerMove = (e) => {
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        if (!isDragging) {
+          if (Math.hypot(dx, dy) < 6) return;
+          isDragging = true;
+          suppressClick = true;
+          if (navigator.vibrate) navigator.vibrate(12);
+
+          rect = wrapper.getBoundingClientRect();
+          cloneEl = wrapper.cloneNode(true);
+          cloneEl.classList.remove('sort-mode-card');
+          cloneEl.classList.add('drag-fallback');
+          cloneEl.style.position = 'fixed';
+          cloneEl.style.left = rect.left + 'px';
+          cloneEl.style.top = rect.top + 'px';
+          cloneEl.style.width = rect.width + 'px';
+          cloneEl.style.height = rect.height + 'px';
+          cloneEl.style.margin = '0';
+          document.body.appendChild(cloneEl);
+
+          wrapper.classList.add('slot-dragging-source');
+        }
+
+        if (cloneEl && rect) {
+          cloneEl.style.left = (rect.left + dx) + 'px';
+          cloneEl.style.top = (rect.top + dy) + 'px';
+        }
+
+        // 偵測手指／游標下方的目標格
+        const under = document.elementFromPoint(e.clientX, e.clientY);
+        const targetCell = under ? under.closest('[data-slot]') : null;
+        if (targetCell && targetCell !== wrapper) {
+          if (activeTarget !== targetCell) {
+            clearTarget();
+            activeTarget = targetCell;
+            activeTarget.classList.add('drop-target-active');
+          }
+        } else {
+          clearTarget();
+        }
+      };
+
+      const onPointerUp = () => {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('pointercancel', onPointerUp);
+
+        if (isDragging) {
+          const targetSlot = activeTarget ? parseInt(activeTarget.dataset.slot, 10) : NaN;
+          clearTarget();
+          wrapper.classList.remove('slot-dragging-source');
+          if (cloneEl) {
+            cloneEl.remove();
+            cloneEl = null;
+          }
+
+          if (!Number.isNaN(targetSlot) && targetSlot !== currentSlot) {
+            if (navigator.vibrate) navigator.vibrate(8);
+            const targetApp = apps.find(a => a.slot === targetSlot);
+            app.slot = targetSlot;
+            if (targetApp) {
+              targetApp.slot = currentSlot;
+            }
+            renderGrid();
+            persistSlots();
+          }
+
+          setTimeout(() => { suppressClick = false; }, 60);
+        }
+        isDragging = false;
+      };
+
+      wrapper.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target.closest('.tile-del-btn')) return;
+        startX = e.clientX;
+        startY = e.clientY;
+        isDragging = false;
+        window.addEventListener('pointermove', onPointerMove, { passive: true });
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerUp);
+      });
+
+      wrapper.addEventListener('click', (e) => {
+        if (suppressClick) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        if (e.target.closest('.tile-del-btn')) return;
+        openEditModal(app.id);
+      });
+    }
+
+    function createAppTileElement(app, slotIndex, enableSlotDrag) {
+      const targetUrl = normalizeUrl(app.url);
+
+      const wrapper = document.createElement('div');
+      wrapper.dataset.id = app.id;
+      if (slotIndex !== null) wrapper.dataset.slot = String(slotIndex);
+      wrapper.className = isEditMode
+        ? 'sort-mode-card app-tile relative flex flex-col items-center'
+        : 'app-tile relative flex flex-col items-center';
+
+      const link = document.createElement('a');
+      link.href = targetUrl;
+      link.target = 'hub_' + String(app.id || 'app').replace(/[^a-zA-Z0-9_]/g, '_');
+      link.rel = 'noopener noreferrer';
+      link.draggable = false;
+      link.className = isEditMode
+        ? 'w-full flex flex-col items-center gap-2 select-none pointer-events-none'
+        : 'w-full flex flex-col items-center gap-2 rounded-2xl focus:outline-none focus:ring-1 focus:ring-zinc-600';
+
+      const iconBox = createDuotoneIconTile(app);
+      link.appendChild(iconBox);
+
+      const label = document.createElement('div');
+      label.className = 'w-full text-center text-[11px] sm:text-xs font-medium text-zinc-300 truncate px-0.5 leading-tight';
+      label.textContent = app.name;
+      link.appendChild(label);
+
+      wrapper.appendChild(link);
+
+      if (isEditMode) {
+        const delBadge = document.createElement('button');
+        delBadge.type = 'button';
+        delBadge.title = '刪除';
+        delBadge.setAttribute('aria-label', '刪除');
+        delBadge.className = 'tile-del-btn absolute -top-1.5 right-0.5 sm:right-2 w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300 hover:bg-rose-600 hover:border-rose-500 hover:text-white flex items-center justify-center text-xs leading-none cursor-pointer transition';
+        delBadge.textContent = '×';
+        delBadge.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openDeleteConfirm(app.id);
+        });
+        wrapper.appendChild(delBadge);
+
+        if (enableSlotDrag) {
+          attachSlotDrag(wrapper, app, slotIndex);
+        } else {
+          wrapper.addEventListener('click', (e) => {
+            if (e.target.closest('.tile-del-btn')) return;
+            openEditModal(app.id);
+          });
+        }
+      }
+
+      return wrapper;
+    }
+
+    // 渲染 App 卡片網格（4 欄自由格位，可任意留空）
     function renderGrid() {
       const appGrid = document.getElementById('appGrid');
       const emptyState = document.getElementById('emptyState');
       if (!appGrid || !emptyState) return;
 
-      const filtered = activeCategory === '全部'
+      const isAll = activeCategory === '全部';
+      const filtered = isAll
         ? apps
         : apps.filter(app => (app.category || '').trim() === activeCategory);
 
@@ -540,61 +774,40 @@
       }
       emptyState.classList.add('hidden');
 
-      filtered.forEach(app => {
-        const targetUrl = normalizeUrl(app.url);
+      if (!isAll) {
+        if (sortableInstance) sortableInstance.option('disabled', true);
+        filtered.forEach(app => {
+          appGrid.appendChild(createAppTileElement(app, null, false));
+        });
+        return;
+      }
 
-        const wrapper = document.createElement('div');
-        wrapper.dataset.id = app.id;
-        wrapper.className = isSortModeClass();
+      // 全部模式下使用自由格位拖曳（關閉 SortableJS 以免自動擠位覆蓋空格）
+      if (sortableInstance) sortableInstance.option('disabled', true);
 
-        function isSortModeClass() {
-          return isEditMode
-            ? 'sort-mode-card app-tile relative flex flex-col items-center'
-            : 'app-tile relative flex flex-col items-center';
-        }
-
-        const link = document.createElement('a');
-        link.href = targetUrl;
-        link.target = 'hub_' + String(app.id || 'app').replace(/[^a-zA-Z0-9_]/g, '_');
-        link.rel = 'noopener noreferrer';
-        link.draggable = false;
-        link.className = isEditMode
-          ? 'w-full flex flex-col items-center gap-2 select-none pointer-events-none'
-          : 'w-full flex flex-col items-center gap-2 rounded-2xl focus:outline-none focus:ring-1 focus:ring-zinc-600';
-
-        const iconBox = createDuotoneIconTile(app);
-        link.appendChild(iconBox);
-
-        const label = document.createElement('div');
-        label.className = 'w-full text-center text-[11px] sm:text-xs font-medium text-zinc-300 truncate px-0.5 leading-tight';
-        label.textContent = app.name;
-        link.appendChild(label);
-
-        wrapper.appendChild(link);
-
-        // 管理／編輯模式下，點擊卡片可直接編輯，右上角顯示刪除徽章，也可直接拖曳排序
-        if (isEditMode) {
-          wrapper.addEventListener('click', (e) => {
-            if (e.target.closest('.tile-del-btn')) return;
-            openEditModal(app.id);
-          });
-
-          const delBadge = document.createElement('button');
-          delBadge.type = 'button';
-          delBadge.title = '刪除';
-          delBadge.setAttribute('aria-label', '刪除');
-          delBadge.className = 'tile-del-btn absolute -top-1.5 right-0.5 sm:right-2 w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300 hover:bg-rose-600 hover:border-rose-500 hover:text-white flex items-center justify-center text-xs leading-none cursor-pointer transition';
-          delBadge.textContent = '×';
-          delBadge.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            openDeleteConfirm(app.id);
-          });
-          wrapper.appendChild(delBadge);
-        }
-
-        appGrid.appendChild(wrapper);
+      const slotMap = buildSlotMap(apps);
+      let maxSlot = 0;
+      slotMap.forEach((_, s) => {
+        if (s > maxSlot) maxSlot = s;
       });
+      const baseRows = Math.floor(maxSlot / 4) + 1;
+      const totalRows = isEditMode ? baseRows + 1 : baseRows;
+      const totalCells = totalRows * 4;
+
+      for (let s = 0; s < totalCells; s++) {
+        const app = slotMap.get(s);
+        if (app) {
+          appGrid.appendChild(createAppTileElement(app, s, true));
+        } else {
+          const emptyCell = document.createElement('div');
+          emptyCell.dataset.slot = String(s);
+          emptyCell.className = isEditMode
+            ? 'empty-slot-edit'
+            : 'pointer-events-none select-none';
+          emptyCell.setAttribute('aria-hidden', 'true');
+          appGrid.appendChild(emptyCell);
+        }
+      }
     }
 
     // ================= Modal 控制 =================
@@ -715,18 +928,38 @@
       }
     }
 
+    async function persistSlots() {
+      saveLocalCache();
+
+      if (!cloudAvailable) return;
+      try {
+        setSyncStatus('儲存位置中...', 'neutral');
+        const batch = writeBatch(db);
+        apps.forEach((app) => {
+          if (typeof app.slot === 'number') {
+            batch.set(doc(db, 'apps', app.id), { slot: app.slot }, { merge: true });
+          }
+        });
+        await batch.commit();
+        setSyncStatus('雲端已同步', 'ok');
+      } catch (err) {
+        console.error('Firestore 格位同步失敗:', err);
+        setSyncStatus('離線模式', 'warn');
+      }
+    }
+
     function initSortable() {
       const appGrid = document.getElementById('appGrid');
       if (!appGrid || typeof window.Sortable === 'undefined') return;
 
       sortableInstance = window.Sortable.create(appGrid, {
         disabled: !isEditMode,
-        animation: 220,
+        animation: 180,
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
         forceFallback: true,
         fallbackOnBody: true,
         fallbackTolerance: 4,
-        swapThreshold: 0.65,
+        swapThreshold: 0.35,
         ghostClass: 'drag-ghost',
         fallbackClass: 'drag-fallback',
         onStart: () => {
