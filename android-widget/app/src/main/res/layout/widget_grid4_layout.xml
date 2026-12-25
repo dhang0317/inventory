@@ -32,27 +32,26 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginRight="6dp"
-            android:background="@drawable/widget_item_ripple"
-            android:paddingLeft="9dp"
-            android:paddingTop="3dp"
-            android:paddingRight="9dp"
-            android:paddingBottom="3dp"
-            android:text="＋"
-            android:textColor="#FFFFFFFF"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:background="@drawable/widget_pill_bg"
+            android:paddingLeft="11dp"
+            android:paddingTop="4dp"
+            android:paddingRight="11dp"
+            android:paddingBottom="4dp"
+            android:text="+ 新增"
+            android:textColor="#FFD4D4D8"
+            android:textSize="11sp" />
 
         <TextView
             android:id="@+id/widget_refresh"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/widget_item_ripple"
-            android:paddingLeft="9dp"
-            android:paddingTop="3dp"
-            android:paddingRight="9dp"
-            android:paddingBottom="3dp"
+            android:background="@drawable/widget_pill_bg"
+            android:paddingLeft="11dp"
+            android:paddingTop="4dp"
+            android:paddingRight="11dp"
+            android:paddingBottom="4dp"
             android:text="↻ 同步"
-            android:textColor="#FFA1A1AA"
+            android:textColor="#FFD4D4D8"
             android:textSize="11sp" />
     </LinearLayout>
 

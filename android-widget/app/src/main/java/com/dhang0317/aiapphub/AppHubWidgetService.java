@@ -42,21 +42,8 @@ public class AppHubWidgetService extends RemoteViewsService {
         public void onDataSetChanged() {
             items = FirestoreClient.fetchApps(context);
             iconMap.clear();
-            if (items.isEmpty()) return;
-
-            ExecutorService pool = Executors.newFixedThreadPool(Math.min(6, items.size()));
             for (final AppItem item : items) {
-                pool.submit(() -> {
-                    Bitmap bmp = FirestoreClient.loadIconBitmap(context, item.url);
-                    if (bmp != null) {
-                        iconMap.put(item.id, bmp);
-                    }
-                });
-            }
-            pool.shutdown();
-            try {
-                pool.awaitTermination(4, TimeUnit.SECONDS);
-            } catch (InterruptedException ignored) {
+                iconMap.put(item.id, DuotoneIconRenderer.render(item));
             }
         }
 
