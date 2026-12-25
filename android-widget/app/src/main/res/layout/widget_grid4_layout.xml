@@ -28,6 +28,20 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/widget_sort"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginRight="5dp"
+            android:background="@drawable/widget_item_ripple"
+            android:paddingLeft="8dp"
+            android:paddingTop="3dp"
+            android:paddingRight="8dp"
+            android:paddingBottom="3dp"
+            android:text="⇅"
+            android:textColor="#FFA1A1AA"
+            android:textSize="12sp" />
+
+        <TextView
             android:id="@+id/widget_add"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

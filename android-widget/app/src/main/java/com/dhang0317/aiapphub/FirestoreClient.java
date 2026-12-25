@@ -99,6 +99,41 @@ public class FirestoreClient {
         }
     }
 
+    public static boolean saveOrder(Context context, List<AppItem> orderedItems) {
+        boolean allOk = true;
+        for (int i = 0; i < orderedItems.size(); i++) {
+            AppItem item = orderedItems.get(i);
+            HttpURLConnection conn = null;
+            try {
+                String endpoint = "https://firestore.googleapis.com/v1/projects/inventory-a86f7/databases/(default)/documents/apps/"
+                        + URLEncoder.encode(item.id, "UTF-8")
+                        + "?updateMask.fieldPaths=order";
+                JSONObject fields = new JSONObject();
+                fields.put("order", new JSONObject().put("integerValue", String.valueOf(i)));
+                JSONObject payload = new JSONObject();
+                payload.put("fields", fields);
+
+                conn = (HttpURLConnection) new URL(endpoint).openConnection();
+                conn.setRequestMethod("PATCH");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                byte[] bytes = payload.toString().getBytes(StandardCharsets.UTF_8);
+                conn.getOutputStream().write(bytes);
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    allOk = false;
+                }
+            } catch (Exception e) {
+                allOk = false;
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }
+        return allOk;
+    }
+
     public static void clearIconCache(Context context) {
         File dir = new File(context.getCacheDir(), "app_icons");
         if (dir.exists() && dir.isDirectory()) {
