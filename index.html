@@ -20,15 +20,21 @@
   <style>
     :root {
       /* 同心圓角規範（Concentric Border Radius）計算結果 */
-      --card-r: 24px;
+      --card-r: 18px;
       --card-b: 1px;
-      /* card(24, b=1, p=20) -> offset=21 (>12, <48, t=0.25), natural=16 -> 13px */
-      --icon-box-r: 13px;
-      /* icon-box(13, b=1, p=9) -> offset=10 (>6.5, <26, t=0.18), natural=8 -> 7px */
+      /* card(18, b=1, p=14) -> offset=15 -> 12px */
+      --icon-box-r: 12px;
+      /* icon-box(12, b=1, p=8) -> offset=9 -> 7px */
       --icon-img-r: 7px;
       /* modal(20, b=1, p=20) -> offset=21 (>10, <40, t=0.37), natural=12 -> 11px */
       --modal-r: 20px;
       --modal-ctrl-r: 11px;
+    }
+    @media (min-width: 640px) {
+      :root {
+        --card-r: 22px;
+        --icon-box-r: 13px;
+      }
     }
     body {
       font-family: 'Inter', 'Noto Sans TC', sans-serif;
@@ -77,37 +83,37 @@
 </head>
 <body class="bg-black text-zinc-100 min-h-screen antialiased selection:bg-zinc-700 selection:text-white">
 
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+  <div class="max-w-5xl mx-auto px-3.5 sm:px-6 py-5 sm:py-10">
 
     <!-- 極簡頂部列 -->
-    <header class="flex items-center justify-between gap-4 mb-6">
-      <div class="flex items-center gap-3">
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-white">App</h1>
-        <span id="syncStatus" class="text-[11px] px-2 py-0.5 rounded-full bg-[#111111] border border-[#262626] text-zinc-500">同步中...</span>
+    <header class="flex items-center justify-between gap-2 sm:gap-4 mb-4 sm:mb-6">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-white shrink-0">App</h1>
+        <span id="syncStatus" class="text-[11px] px-2 py-0.5 rounded-full bg-[#111111] border border-[#262626] text-zinc-500 whitespace-nowrap shrink-0">同步中...</span>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button id="sortModeBtn" type="button"
-          class="px-3.5 py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-sm font-medium transition cursor-pointer">
+          class="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer">
           排序
         </button>
-        <button id="refreshBtn" type="button" title="重新整理"
-          class="px-3 py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-sm font-medium transition cursor-pointer">
+        <button id="refreshBtn" type="button" title="重新整理" aria-label="重新整理"
+          class="w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-sm font-medium flex items-center justify-center transition cursor-pointer">
           ↻
         </button>
         <button id="openAddBtn" type="button"
-          class="px-4 py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 active:bg-zinc-300 text-sm font-semibold transition cursor-pointer">
-          + 新增 App
+          class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 active:bg-zinc-300 text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer">
+          + 新增<span class="hidden sm:inline"> App</span>
         </button>
       </div>
     </header>
 
     <!-- 動態自訂分類篩選列 (僅顯示實際有 App 的分類) -->
-    <nav id="categoryBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar mb-6 pb-1" aria-label="分類篩選">
+    <nav id="categoryBar" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar mb-4 sm:mb-6 pb-1" aria-label="分類篩選">
       <!-- 由 JS 動態產生 -->
     </nav>
 
     <!-- App 卡片網格 -->
-    <main id="appGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+    <main id="appGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
       <!-- 由 JS 動態產生 -->
     </main>
 
@@ -377,11 +383,11 @@
     // 建立自動抓取網站 Icon 的元素（載入成功前先顯示首字母，避免破圖閃爍）
     function createAppIconElement(app) {
       const wrapper = document.createElement('div');
-      wrapper.className = 'relative w-14 h-14 rounded-[var(--icon-box-r)] bg-[#1A1A1A] border border-[#262626] flex items-center justify-center overflow-hidden shrink-0';
+      wrapper.className = 'relative w-12 h-12 sm:w-14 sm:h-14 rounded-[var(--icon-box-r)] bg-[#1A1A1A] border border-[#262626] flex items-center justify-center overflow-hidden shrink-0';
 
       const fallbackLetter = (app.name || 'A').trim().charAt(0).toUpperCase();
       const letterSpan = document.createElement('span');
-      letterSpan.className = 'text-lg font-semibold text-zinc-400';
+      letterSpan.className = 'text-base sm:text-lg font-semibold text-zinc-400';
       letterSpan.textContent = fallbackLetter;
       wrapper.appendChild(letterSpan);
 
@@ -394,7 +400,7 @@
       img.alt = '';
       img.referrerPolicy = 'no-referrer';
       img.decoding = 'async';
-      img.className = 'w-9 h-9 object-contain rounded-[var(--icon-img-r)] hidden';
+      img.className = 'w-8 h-8 sm:w-9 sm:h-9 object-contain rounded-[var(--icon-img-r)] hidden';
 
       let index = 0;
       let lowResBackup = null;
@@ -544,8 +550,8 @@
         link.rel = 'noopener noreferrer';
         link.draggable = false;
         link.className = isSortMode
-          ? 'flex items-center gap-4 py-6 pl-5 pr-14 min-h-[108px] rounded-[var(--card-r)] pointer-events-none select-none'
-          : 'flex items-center gap-4 py-6 pl-5 pr-28 min-h-[108px] rounded-[var(--card-r)] focus:outline-none focus:ring-2 focus:ring-zinc-600';
+          ? 'flex items-center gap-3 sm:gap-4 py-3.5 sm:py-4 pl-3.5 sm:pl-4 pr-22 min-h-[72px] sm:min-h-[84px] rounded-[var(--card-r)] pointer-events-none select-none'
+          : 'flex items-center gap-3 sm:gap-4 py-3.5 sm:py-4 pl-3.5 sm:pl-4 pr-20 sm:pr-24 min-h-[72px] sm:min-h-[84px] rounded-[var(--card-r)] focus:outline-none focus:ring-2 focus:ring-zinc-600';
 
         // 左側：自動抓取的網站真實 Icon
         const iconEl = createAppIconElement(app);
@@ -556,7 +562,7 @@
         infoDiv.className = 'min-w-0 flex-1';
 
         const titleEl = document.createElement('div');
-        titleEl.className = 'text-base sm:text-lg font-semibold text-zinc-100 group-hover:text-white truncate';
+        titleEl.className = 'text-[15px] sm:text-base font-semibold text-zinc-100 group-hover:text-white truncate leading-snug';
         titleEl.textContent = app.name;
 
         const metaParts = [];
@@ -565,7 +571,7 @@
         metaParts.push(domainText);
 
         const subEl = document.createElement('div');
-        subEl.className = 'text-xs sm:text-sm text-zinc-500 truncate mt-1';
+        subEl.className = 'text-xs text-zinc-500 truncate mt-0.5';
         subEl.textContent = metaParts.join(' · ');
 
         infoDiv.appendChild(titleEl);
@@ -577,7 +583,7 @@
         if (isSortMode) {
           // 排序模式右側提供「↑ / ↓」快速調整順序按鈕（同時仍支援整張卡片拖曳排序）
           const sortActions = document.createElement('div');
-          sortActions.className = 'absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1';
+          sortActions.className = 'absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 flex items-center gap-1';
 
           const moveIdx = apps.findIndex(a => a.id === app.id);
           const upBtn = document.createElement('button');
@@ -585,7 +591,7 @@
           upBtn.textContent = '↑';
           upBtn.title = '往前移動';
           upBtn.disabled = moveIdx <= 0;
-          upBtn.className = 'w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-30 text-sm font-bold flex items-center justify-center cursor-pointer';
+          upBtn.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-30 text-sm font-bold flex items-center justify-center cursor-pointer';
           upBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -597,7 +603,7 @@
           downBtn.textContent = '↓';
           downBtn.title = '往後移動';
           downBtn.disabled = moveIdx === -1 || moveIdx >= apps.length - 1;
-          downBtn.className = 'w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-30 text-sm font-bold flex items-center justify-center cursor-pointer';
+          downBtn.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-30 text-sm font-bold flex items-center justify-center cursor-pointer';
           downBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -608,14 +614,16 @@
           sortActions.appendChild(downBtn);
           card.appendChild(sortActions);
         } else {
-          // 正常模式右側獨立操作按鈕列（隔離事件防止觸發 <a> 跳轉）
+          // 正常模式右側獨立圖示操作按鈕列（節省橫向空間，避免網址過早截斷）
           const actionsDiv = document.createElement('div');
-          actionsDiv.className = 'absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1';
+          actionsDiv.className = 'absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 sm:gap-1';
 
           const editBtn = document.createElement('button');
           editBtn.type = 'button';
-          editBtn.textContent = '編輯';
-          editBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-zinc-800 transition cursor-pointer';
+          editBtn.title = '編輯';
+          editBtn.setAttribute('aria-label', '編輯');
+          editBtn.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+          editBtn.className = 'w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 active:bg-zinc-700 transition cursor-pointer';
           editBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -624,8 +632,10 @@
 
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
-          delBtn.textContent = '刪除';
-          delBtn.className = 'px-2 py-1.5 rounded-lg text-xs text-zinc-500 hover:text-rose-400 hover:bg-zinc-800 transition cursor-pointer';
+          delBtn.title = '刪除';
+          delBtn.setAttribute('aria-label', '刪除');
+          delBtn.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+          delBtn.className = 'w-8 h-8 rounded-lg flex items-center justify-center text-zinc-600 hover:text-rose-400 hover:bg-zinc-800 active:bg-zinc-700 transition cursor-pointer';
           delBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -820,8 +830,8 @@
       if (btn) {
         btn.textContent = isSortMode ? '完成' : '排序';
         btn.className = isSortMode
-          ? 'px-3.5 py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 text-sm font-semibold transition cursor-pointer'
-          : 'px-3.5 py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-sm font-medium transition cursor-pointer';
+          ? 'px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer'
+          : 'px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer';
       }
       renderGrid();
     }
