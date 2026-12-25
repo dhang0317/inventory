@@ -19,22 +19,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      /* 同心圓角規範（Concentric Border Radius）計算結果 */
-      --card-r: 18px;
-      --card-b: 1px;
-      /* card(18, b=1, p=14) -> offset=15 -> 12px */
-      --icon-box-r: 12px;
-      /* icon-box(12, b=1, p=8) -> offset=9 -> 7px */
-      --icon-img-r: 7px;
-      /* modal(20, b=1, p=20) -> offset=21 (>10, <40, t=0.37), natural=12 -> 11px */
-      --modal-r: 20px;
-      --modal-ctrl-r: 11px;
-    }
-    @media (min-width: 640px) {
-      :root {
-        --card-r: 22px;
-        --icon-box-r: 13px;
-      }
+      --modal-r: 22px;
+      --modal-ctrl-r: 12px;
     }
     body {
       font-family: 'Inter', 'Noto Sans TC', sans-serif;
@@ -56,18 +42,77 @@
     .modal-panel {
       animation: fadeIn 0.16s ease-out forwards;
     }
+    .app-container {
+      background-color: #080808;
+      border: 1px solid #1C1C1C;
+      border-radius: 28px;
+    }
+    .pill-btn {
+      background-color: #141414;
+      border: 1px solid #262626;
+      color: #d4d4d8;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+    .pill-btn:hover {
+      background-color: #1d1d1f;
+      border-color: #3f3f46;
+      color: #ffffff;
+    }
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+    .icon-tile {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, box-shadow 0.16s ease;
+    }
+    .app-tile:hover .icon-tile {
+      transform: translateY(-2px);
+      filter: brightness(1.12);
+    }
+    .app-tile:active .icon-tile {
+      transform: scale(0.94);
+    }
+    /* 4 組分色點綴配色（Duotone 微光線性風） */
+    .theme-finance {
+      --accent: #B5C99A;
+      --accent-soft: #7D9462;
+      --tile-bg: linear-gradient(180deg, rgba(125, 148, 98, 0.14) 0%, rgba(125, 148, 98, 0.06) 100%);
+      --tile-border: rgba(181, 201, 154, 0.22);
+      --tile-glow: rgba(125, 148, 98, 0.08);
+    }
+    .theme-lang {
+      --accent: #C97A8A;
+      --accent-soft: #913D48;
+      --tile-bg: linear-gradient(180deg, rgba(158, 83, 98, 0.15) 0%, rgba(145, 61, 72, 0.06) 100%);
+      --tile-border: rgba(158, 83, 98, 0.28);
+      --tile-glow: rgba(145, 61, 72, 0.09);
+    }
+    .theme-tool {
+      --accent: #D6A77A;
+      --accent-soft: #9C714A;
+      --tile-bg: linear-gradient(180deg, rgba(186, 134, 88, 0.14) 0%, rgba(156, 113, 74, 0.05) 100%);
+      --tile-border: rgba(214, 167, 122, 0.22);
+      --tile-glow: rgba(156, 113, 74, 0.08);
+    }
+    .theme-doc {
+      --accent: #8AB0C9;
+      --accent-soft: #5A7F99;
+      --tile-bg: linear-gradient(180deg, rgba(114, 152, 178, 0.14) 0%, rgba(90, 127, 153, 0.05) 100%);
+      --tile-border: rgba(138, 176, 201, 0.24);
+      --tile-glow: rgba(90, 127, 153, 0.08);
+    }
+    .icon-tile-styled {
+      background: var(--tile-bg);
+      border: 1px solid var(--tile-border);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 20px -8px var(--tile-glow);
+      color: var(--accent);
+    }
     .drag-ghost {
       opacity: 0.25 !important;
-      background-color: #09090b !important;
-      border: 1.5px dashed #52525b !important;
-      transform: scale(0.98);
+      transform: scale(0.95);
     }
     .drag-fallback {
       opacity: 0.96 !important;
-      transform: scale(1.03) !important;
-      border-color: #a1a1aa !important;
-      background-color: #18181b !important;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.75) !important;
+      transform: scale(1.06) !important;
       cursor: grabbing !important;
     }
     .sort-mode-card {
@@ -79,52 +124,74 @@
     .sort-mode-card:active {
       cursor: grabbing;
     }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .sync-spin {
+      animation: spin 0.9s linear infinite;
+    }
   </style>
 </head>
 <body class="bg-black text-zinc-100 min-h-screen antialiased selection:bg-zinc-700 selection:text-white">
 
-  <div class="max-w-5xl mx-auto px-3.5 sm:px-6 py-5 sm:py-10">
+  <div class="max-w-lg mx-auto px-3.5 sm:px-5 py-6 sm:py-12 min-h-screen flex flex-col justify-start sm:justify-center">
 
-    <!-- 極簡頂部列 -->
-    <header class="flex items-center justify-between gap-2 sm:gap-4 mb-4 sm:mb-6">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-white shrink-0">App</h1>
-        <span id="syncStatus" class="text-[11px] px-2 py-0.5 rounded-full bg-[#111111] border border-[#262626] text-zinc-500 whitespace-nowrap shrink-0">同步中...</span>
+    <!-- App 卡片區外框容器 -->
+    <section class="app-container p-5 sm:p-6 shadow-2xl">
+
+      <!-- 頂部列：App 標題 + 新增 / 同步 膠囊按鈕 -->
+      <header class="flex items-center justify-between gap-2 mb-5">
+        <div class="flex items-center gap-2 min-w-0">
+          <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-white">App</h1>
+          <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-zinc-600 shrink-0" title="同步狀態"></span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="editModeBtn" type="button" title="管理 / 排序" aria-label="管理與排序"
+            class="pill-btn h-8 px-2.5 rounded-full text-xs font-medium flex items-center justify-center gap-1 cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            <span id="editModeText" class="hidden">完成</span>
+          </button>
+          <button id="openAddBtn" type="button"
+            class="pill-btn h-8 px-3.5 rounded-full text-xs font-medium flex items-center gap-1 whitespace-nowrap cursor-pointer">
+            <span class="text-sm leading-none">+</span>
+            <span>新增</span>
+          </button>
+          <button id="refreshBtn" type="button" title="同步"
+            class="pill-btn h-8 px-3.5 rounded-full text-xs font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+            <svg id="syncIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+              <path d="M16 16h5v5"/>
+            </svg>
+            <span>同步</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 動態自訂分類篩選列 (僅顯示實際有 App 的分類) -->
+      <nav id="categoryBar" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar mb-5" aria-label="分類篩選">
+        <!-- 由 JS 動態產生 -->
+      </nav>
+
+      <!-- App 圖示網格（4 欄） -->
+      <main id="appGrid" class="grid grid-cols-4 gap-x-2.5 gap-y-5 sm:gap-x-4 sm:gap-y-6">
+        <!-- 由 JS 動態產生 -->
+      </main>
+
+      <!-- 空狀態 -->
+      <div id="emptyState" class="hidden py-16 text-center">
+        <p class="text-xs text-zinc-500 mb-4">目前沒有任何 App</p>
+        <button id="emptyAddBtn" type="button"
+          class="pill-btn px-4 py-2 rounded-full text-xs font-medium cursor-pointer">
+          + 新增第一個 App
+        </button>
       </div>
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="sortModeBtn" type="button"
-          class="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer">
-          排序
-        </button>
-        <button id="refreshBtn" type="button" title="重新整理" aria-label="重新整理"
-          class="w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-sm font-medium flex items-center justify-center transition cursor-pointer">
-          ↻
-        </button>
-        <button id="openAddBtn" type="button"
-          class="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 active:bg-zinc-300 text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer">
-          + 新增<span class="hidden sm:inline"> App</span>
-        </button>
-      </div>
-    </header>
 
-    <!-- 動態自訂分類篩選列 (僅顯示實際有 App 的分類) -->
-    <nav id="categoryBar" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar mb-4 sm:mb-6 pb-1" aria-label="分類篩選">
-      <!-- 由 JS 動態產生 -->
-    </nav>
-
-    <!-- App 卡片網格 -->
-    <main id="appGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
-      <!-- 由 JS 動態產生 -->
-    </main>
-
-    <!-- 空狀態 -->
-    <div id="emptyState" class="hidden py-24 text-center">
-      <p class="text-sm text-zinc-500 mb-4">目前沒有任何 App</p>
-      <button id="emptyAddBtn" type="button"
-        class="px-4 py-2.5 rounded-xl bg-[#111111] border border-[#262626] hover:border-zinc-600 text-sm text-zinc-200 transition cursor-pointer">
-        新增第一個 App
-      </button>
-    </div>
+    </section>
 
   </div>
 
@@ -133,7 +200,7 @@
     <div class="modal-panel w-full max-w-md rounded-[var(--modal-r)] bg-[#111111] border border-[#262626] shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-[#262626] flex items-center justify-between">
         <h2 id="modalTitle" class="text-base font-semibold text-white">新增 App</h2>
-        <button id="closeModalBtn" type="button" class="text-zinc-400 hover:text-white text-sm px-2.5 py-1.5 rounded-[var(--modal-ctrl-r)] hover:bg-zinc-800 transition cursor-pointer">
+        <button id="closeModalBtn" type="button" class="text-zinc-400 hover:text-white text-sm px-2.5 py-1 rounded-lg hover:bg-zinc-800 transition cursor-pointer">
           關閉
         </button>
       </div>
@@ -141,45 +208,46 @@
       <form id="appForm" class="p-5 space-y-4">
         <input type="hidden" id="editId">
 
-        <!-- 1. App 名稱 -->
         <div>
           <label for="nameInput" class="block text-xs font-medium text-zinc-400 mb-1.5">App 名稱</label>
-          <input id="nameInput" type="text" required placeholder="例如：Vocu 單字庫"
+          <input id="nameInput" type="text" required placeholder="例如：英文單字"
             class="w-full px-3.5 py-2.5 rounded-[var(--modal-ctrl-r)] bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
         </div>
 
-        <!-- 2. 網址 Link -->
         <div>
           <label for="urlInput" class="block text-xs font-medium text-zinc-400 mb-1.5">網址 Link</label>
           <input id="urlInput" type="text" required placeholder="https://..."
             class="w-full px-3.5 py-2.5 rounded-[var(--modal-ctrl-r)] bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white font-mono placeholder:text-zinc-600">
         </div>
 
-        <!-- 3. 自訂分類 -->
         <div>
           <label for="categoryInput" class="block text-xs font-medium text-zinc-400 mb-1.5">分類（選填，可自行輸入新名稱）</label>
-          <input id="categoryInput" type="text" list="categorySuggestions" placeholder="例如：學習、工具（可留空）"
+          <input id="categoryInput" type="text" list="categorySuggestions" placeholder="例如：財務、學習、工具、文件"
             class="w-full px-3.5 py-2.5 rounded-[var(--modal-ctrl-r)] bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
           <datalist id="categorySuggestions"></datalist>
         </div>
 
-        <!-- 4. 備註說明 -->
         <div>
           <label for="noteInput" class="block text-xs font-medium text-zinc-400 mb-1.5">備註（選填）</label>
           <input id="noteInput" type="text" placeholder="簡短說明用途（可留空）"
             class="w-full px-3.5 py-2.5 rounded-[var(--modal-ctrl-r)] bg-black border border-[#262626] focus:border-zinc-500 focus:outline-none text-sm text-white placeholder:text-zinc-600">
         </div>
 
-        <!-- 送出按鈕 -->
-        <div class="pt-2 flex items-center justify-end gap-2">
-          <button id="cancelModalBtn" type="button"
-            class="px-4 py-2.5 rounded-[var(--modal-ctrl-r)] bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium transition cursor-pointer">
-            取消
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button id="modalDeleteBtn" type="button"
+            class="hidden px-3.5 py-2 rounded-[var(--modal-ctrl-r)] bg-rose-950/50 border border-rose-900/60 hover:bg-rose-900/60 text-rose-300 text-xs font-medium transition cursor-pointer">
+            刪除
           </button>
-          <button id="submitBtn" type="submit"
-            class="px-5 py-2.5 rounded-[var(--modal-ctrl-r)] bg-white hover:bg-zinc-200 text-black text-sm font-semibold transition cursor-pointer">
-            儲存
-          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="cancelModalBtn" type="button"
+              class="px-4 py-2 rounded-[var(--modal-ctrl-r)] bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-sm font-medium transition cursor-pointer">
+              取消
+            </button>
+            <button id="submitBtn" type="submit"
+              class="px-5 py-2 rounded-[var(--modal-ctrl-r)] bg-white hover:bg-zinc-200 text-black text-sm font-semibold transition cursor-pointer">
+              儲存
+            </button>
+          </div>
         </div>
       </form>
     </div>
@@ -226,25 +294,134 @@
     let apps = [];
     let activeCategory = '全部';
     let cloudAvailable = true;
-    let isSortMode = false;
+    let isEditMode = false;
     let sortableInstance = null;
 
-    const syncStatusEl = document.getElementById('syncStatus');
+    const syncDotEl = document.getElementById('syncDot');
+    const syncIconEl = document.getElementById('syncIcon');
 
     function setSyncStatus(text, tone = 'neutral') {
-      if (!syncStatusEl) return;
-      syncStatusEl.textContent = text;
-      syncStatusEl.className = 'text-[11px] px-2 py-0.5 rounded-full border ';
-      if (tone === 'ok') {
-        syncStatusEl.className += 'bg-emerald-950/60 border-emerald-800/60 text-emerald-400';
-      } else if (tone === 'warn') {
-        syncStatusEl.className += 'bg-amber-950/60 border-amber-800/60 text-amber-400';
-      } else {
-        syncStatusEl.className += 'bg-[#111111] border-[#262626] text-zinc-500';
+      if (syncDotEl) {
+        syncDotEl.title = text;
+        syncDotEl.className = 'w-1.5 h-1.5 rounded-full shrink-0 transition-colors ';
+        if (tone === 'ok') {
+          syncDotEl.className += 'bg-emerald-500';
+        } else if (tone === 'warn') {
+          syncDotEl.className += 'bg-amber-400';
+        } else {
+          syncDotEl.className += 'bg-zinc-500 animate-pulse';
+        }
+      }
+      if (syncIconEl) {
+        if (tone === 'neutral') {
+          syncIconEl.classList.add('sync-spin');
+        } else {
+          syncIconEl.classList.remove('sync-spin');
+        }
       }
     }
 
-    // 本地快取讀寫（加速首屏顯示，並在離線時作為備援）
+    // 統一雙色線性 SVG 圖示庫（Duotone Linear Style）
+    const ICON_SVGS = {
+      // 記帳：錢包線框
+      wallet: `
+        <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h10A2.5 2.5 0 0 1 19 7.5V9H6.5A2.5 2.5 0 0 1 4 6.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="3.5" y="7" width="17" height="12" rx="2.5" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>
+        <path d="M16 13h4.5v0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="15.8" cy="13" r="0.9" fill="currentColor"/>
+      `,
+      // 英文單字：兩張重疊的單字卡
+      cards: `
+        <rect x="4" y="6.5" width="9" height="12" rx="2" transform="rotate(-10 8.5 12.5)" fill="currentColor" fill-opacity="0.1" stroke="var(--accent-soft)" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect x="10.5" y="6" width="9.5" height="12.5" rx="2" transform="rotate(8 15.25 12.25)" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>
+      `,
+      // 總務：圓形硬幣與 $ 符號
+      coin: `
+        <circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.65"/>
+        <path d="M12 7.2v9.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M14.6 9.6c0-1.15-1.16-1.9-2.6-1.9s-2.6.72-2.6 1.82c0 2.1 5.2 1.35 5.2 3.63 0 1.15-1.16 1.95-2.6 1.95s-2.6-.75-2.6-1.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      `,
+      // 問問題：對話框與驚嘆號
+      chat: `
+        <path d="M5 18.2 6.4 15A7.6 7.6 0 1 1 12 19.6a8.2 8.2 0 0 1-3.3-.68L5 18.2Z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>
+        <path d="M12 8.2v4.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="12" cy="15.3" r="0.95" fill="currentColor"/>
+      `,
+      // 法文單字：書本／單字卡線框
+      book: `
+        <rect x="6" y="4" width="12" height="16" rx="2.2" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.65"/>
+        <path d="M6 16.2h12" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M9.5 8.5h5M9.5 11.8h3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      `,
+      // 法文文章：文章頁面線框
+      article: `
+        <path d="M6.5 4.2h7.6L18 8.1v11.7a1.8 1.8 0 0 1-1.8 1.8H6.5a1.8 1.8 0 0 1-1.8-1.8V6a1.8 1.8 0 0 1 1.8-1.8Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>
+        <path d="M14 4.2V8.2h4" stroke="var(--accent-soft)" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M8.4 11.4h6.8M8.4 14.5h6.8M8.4 17.6h4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      `,
+      // timeful：極簡時鐘
+      clock: `
+        <circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.65"/>
+        <path d="M12 7.5v4.8l3.2 1.9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      `,
+      // DOCs：文件頁面線框
+      doc: `
+        <path d="M6.5 4.2h7.6L18 8.1v11.7a1.8 1.8 0 0 1-1.8 1.8H6.5a1.8 1.8 0 0 1-1.8-1.8V6a1.8 1.8 0 0 1 1.8-1.8Z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>
+        <path d="M14 4.2V8.2h4" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M8.6 12.2h6.8M8.6 15.6h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      `,
+      // antigravity：極簡折線 A / 拱形標誌
+      arch: `
+        <path d="M6.8 18.2c2.1-5 3.6-12.2 5.2-12.2s3.1 7.2 5.2 12.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M9.6 13.8c1-.5 1.8-.8 2.4-.8s1.4.3 2.4.8" fill="none" stroke="var(--accent-soft)" stroke-width="1.5" stroke-linecap="round"/>
+      `,
+      // 模聯：地球網格線框
+      globe: `
+        <circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.65"/>
+        <ellipse cx="12" cy="12" rx="3.7" ry="8.2" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M4.2 12h15.6M5.8 7.9h12.4M5.8 16.1h12.4" stroke="var(--accent-soft)" stroke-width="1.35" stroke-linecap="round"/>
+      `,
+      // 預設：極簡方塊圖示
+      default: `
+        <rect x="5" y="5" width="14" height="14" rx="3.5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.65"/>
+        <circle cx="12" cy="12" r="2.2" fill="currentColor" fill-opacity="0.7"/>
+      `
+    };
+
+    // 依 App 名稱或分類自動對應配色組與 SVG 圖示
+    function resolveAppStyle(app) {
+      const name = String(app.name || '').trim().toLowerCase();
+      const cat = String(app.category || '').trim().toLowerCase();
+
+      // 精確／關鍵字匹配 10 個項目
+      if (name.includes('記帳')) return { theme: 'theme-finance', icon: 'wallet' };
+      if (name.includes('總務')) return { theme: 'theme-finance', icon: 'coin' };
+      if (name.includes('timeful') || name.includes('時鐘') || name.includes('時間')) return { theme: 'theme-finance', icon: 'clock' };
+
+      if (name.includes('英文單字')) return { theme: 'theme-lang', icon: 'cards' };
+      if (name.includes('法文單字')) return { theme: 'theme-lang', icon: 'book' };
+      if (name.includes('法文文章')) return { theme: 'theme-lang', icon: 'article' };
+
+      if (name.includes('問問題')) return { theme: 'theme-tool', icon: 'chat' };
+      if (name.includes('antigravity')) return { theme: 'theme-tool', icon: 'arch' };
+
+      if (name.includes('docs') || name === 'doc') return { theme: 'theme-doc', icon: 'doc' };
+      if (name.includes('模聯')) return { theme: 'theme-doc', icon: 'globe' };
+
+      // 其他自訂 App 依分類推斷配色
+      if (cat.includes('財') || cat.includes('帳') || cat.includes('時間')) {
+        return { theme: 'theme-finance', icon: 'coin' };
+      }
+      if (cat.includes('學') || cat.includes('語') || cat.includes('單字')) {
+        return { theme: 'theme-lang', icon: 'book' };
+      }
+      if (cat.includes('文') || cat.includes('專') || cat.includes('doc')) {
+        return { theme: 'theme-doc', icon: 'doc' };
+      }
+      return { theme: 'theme-tool', icon: 'default' };
+    }
+
+    // 本地快取讀寫
     function loadLocalCache() {
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -269,197 +446,22 @@
       }
     }
 
-    // 自動補齊 https://（若只輸入如 google 則自動補上 .com）並清理空白
     function normalizeUrl(rawUrl) {
       const trimmed = String(rawUrl || '').trim();
       if (!trimmed) return '';
-      if (/^https?:\/\//i.test(trimmed)) {
-        return trimmed;
-      }
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
       if (!trimmed.includes('.') && !trimmed.includes('/') && !trimmed.includes(':')) {
         return 'https://' + trimmed + '.com';
       }
       return 'https://' + trimmed;
     }
 
-    // 取得精簡網域名稱顯示於卡片副標
-    function getShortDomain(fullUrl) {
-      try {
-        const u = new URL(fullUrl);
-        return u.hostname.replace(/^www\./, '');
-      } catch (e) {
-        return fullUrl;
-      }
-    }
-
-    // 產生網站真實 Icon 候選清單（支援子路徑如 github.io/repo、根目錄與多組 Favicon 服務備援）
-    const ICON_BUST = Date.now();
-    function getIconSources(app) {
-      const fullUrl = normalizeUrl(app.url);
-      if (!fullUrl) return [];
-
-      const sources = [];
-      const seen = new Set();
-      const pushUnique = (url, isFallbackService = false) => {
-        if (!url || seen.has(url)) return;
-        seen.add(url);
-        // 直接抓網站自有圖示時加上時間戳防快取，確保網站換新 Icon 後重整就會立即更新
-        const finalUrl = isFallbackService
-          ? url
-          : `${url}${url.includes('?') ? '&' : '?'}_=${ICON_BUST}`;
-        sources.push({ url: finalUrl, isFallbackService });
-      };
-
-      try {
-        const u = new URL(fullUrl);
-        const origin = u.origin;
-        const hostname = u.hostname;
-
-        // 1. 若部署於子路徑（例如 username.github.io/my-app 或 /my-app/），優先直連子路徑自有高畫質圖示（帶防快取）
-        const pathname = u.pathname || '/';
-        if (pathname !== '/' && pathname.length > 1) {
-          let basePath = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
-          // 若最後一段是檔案名稱（含副檔名如 index.html），才去掉最後一段
-          if (/\/[^/]+\.[a-z0-9]+$/i.test(basePath)) {
-            basePath = basePath.replace(/\/[^/]+$/, '');
-          }
-          if (basePath && basePath !== '/') {
-            const subBase = `${origin}${basePath}`;
-            pushUnique(`${subBase}/icon-192.png`);
-            pushUnique(`${subBase}/icon-512.png`);
-            pushUnique(`${subBase}/apple-touch-icon.png`);
-            pushUnique(`${subBase}/icons/icon-192.png`);
-            pushUnique(`${subBase}/icons/icon-512.png`);
-            pushUnique(`${subBase}/icons/icon.svg`);
-            pushUnique(`${subBase}/icon.svg`);
-            pushUnique(`${subBase}/icon.png`);
-            pushUnique(`${subBase}/favicon.svg`);
-            pushUnique(`${subBase}/favicon.png`);
-            pushUnique(`${subBase}/favicon.ico`);
-          }
-        }
-
-        // 2. 優先直連網站根目錄自有高畫質圖示（帶防快取，避免被 Google 舊快取覆蓋）
-        pushUnique(`${origin}/icon-192.png`);
-        pushUnique(`${origin}/icon-512.png`);
-        pushUnique(`${origin}/apple-touch-icon.png`);
-        pushUnique(`${origin}/icons/icon-192.png`);
-        pushUnique(`${origin}/icons/icon-512.png`);
-        pushUnique(`${origin}/icons/icon.svg`);
-        pushUnique(`${origin}/icon.svg`);
-        pushUnique(`${origin}/icon.png`);
-        pushUnique(`${origin}/favicon.svg`);
-        pushUnique(`${origin}/favicon.png`);
-
-        // 3. Google FaviconV2 與 s2 高解析服務（適合 Google 等外部網站）
-        pushUnique(
-          `https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=${encodeURIComponent(fullUrl)}&size=128`,
-          true
-        );
-        pushUnique(
-          `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(fullUrl)}&sz=128`,
-          true
-        );
-
-        // 4. 傳統 favicon.ico 與 DuckDuckGo 備援
-        pushUnique(`${origin}/favicon.ico`);
-        pushUnique(`https://icons.duckduckgo.com/ip3/${encodeURIComponent(hostname)}.ico`, true);
-      } catch (e) {
-        // 無效網址時忽略
-      }
-      return sources;
-    }
-
-    // 同心圓角半徑計算函式（含邊框扣除、最小下限與大內距回彈過渡）
-    function calcConcentricRadius(outerR, border, padding, naturalR) {
-      const offset = border + padding;
-      const minR = outerR / 2;
-      if (offset <= minR) return Math.round(outerR - offset);
-      if (offset >= outerR * 2) return naturalR;
-      const t = (offset - minR) / (outerR * 2 - minR);
-      return Math.round(minR + t * (naturalR - minR));
-    }
-
-    // 建立自動抓取網站 Icon 的元素（載入成功前先顯示首字母，避免破圖閃爍）
-    function createAppIconElement(app) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'relative w-12 h-12 sm:w-14 sm:h-14 rounded-[var(--icon-box-r)] bg-[#1A1A1A] border border-[#262626] flex items-center justify-center overflow-hidden shrink-0';
-
-      const fallbackLetter = (app.name || 'A').trim().charAt(0).toUpperCase();
-      const letterSpan = document.createElement('span');
-      letterSpan.className = 'text-base sm:text-lg font-semibold text-zinc-400';
-      letterSpan.textContent = fallbackLetter;
-      wrapper.appendChild(letterSpan);
-
-      const sources = getIconSources(app);
-      if (sources.length === 0) {
-        return wrapper;
-      }
-
-      const img = document.createElement('img');
-      img.alt = '';
-      img.referrerPolicy = 'no-referrer';
-      img.decoding = 'async';
-      img.className = 'w-8 h-8 sm:w-9 sm:h-9 object-contain rounded-[var(--icon-img-r)] hidden';
-
-      let index = 0;
-      let lowResBackup = null;
-
-      const showImage = () => {
-        letterSpan.classList.add('hidden');
-        img.classList.remove('hidden');
-      };
-
-      const showFallback = () => {
-        img.classList.add('hidden');
-        letterSpan.classList.remove('hidden');
-      };
-
-      const tryNext = () => {
-        index++;
-        if (index < sources.length) {
-          img.src = sources[index].url;
-        } else if (lowResBackup) {
-          img.onload = showImage;
-          img.onerror = showFallback;
-          img.src = lowResBackup;
-        } else {
-          showFallback();
-        }
-      };
-
-      img.onload = () => {
-        const current = sources[index];
-        const isSvg = current && /\.svg(\?|$)/i.test(current.url);
-        // 若 Google Favicon 回傳 <= 16px 的通用地球圖示，先暫存並繼續嘗試網站自有圖示
-        if (current && current.isFallbackService && img.naturalWidth > 0 && img.naturalWidth <= 16) {
-          lowResBackup = current.url;
-          tryNext();
-          return;
-        }
-        if (!isSvg && img.naturalWidth === 0) {
-          tryNext();
-          return;
-        }
-        showImage();
-      };
-
-      img.onerror = () => {
-        tryNext();
-      };
-
-      img.src = sources[0].url;
-      wrapper.appendChild(img);
-      return wrapper;
-    }
-
-    // 渲染動態分類列（僅顯示目前現有卡片實際有使用的分類）
+    // 渲染動態分類列
     function renderCategories() {
       const categoryBar = document.getElementById('categoryBar');
       const suggestions = document.getElementById('categorySuggestions');
       if (!categoryBar) return;
 
-      // 收集目前有使用的不重複分類
       const usedCategories = [];
       apps.forEach(app => {
         const cat = (app.category || '').trim();
@@ -468,7 +470,6 @@
         }
       });
 
-      // 更新表單中的分類自動完成建議
       if (suggestions) {
         suggestions.innerHTML = '';
         usedCategories.forEach(cat => {
@@ -478,14 +479,12 @@
         });
       }
 
-      // 若目前選取的分類已無任何卡片，自動切回「全部」
       if (activeCategory !== '全部' && !usedCategories.includes(activeCategory)) {
         activeCategory = '全部';
       }
 
       categoryBar.innerHTML = '';
 
-      // 若完全沒有任何分類，隱藏分類列保持極簡
       if (usedCategories.length === 0) {
         categoryBar.classList.add('hidden');
         return;
@@ -499,8 +498,8 @@
         btn.type = 'button';
         btn.textContent = cat;
         btn.className = isActive
-          ? 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-black shrink-0 transition cursor-pointer'
-          : 'px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[#111111] border border-[#262626] text-zinc-400 hover:text-white hover:border-zinc-600 shrink-0 transition cursor-pointer';
+          ? 'px-3 py-1 rounded-full text-[11px] font-semibold bg-zinc-100 text-black shrink-0 transition cursor-pointer'
+          : 'px-3 py-1 rounded-full text-[11px] font-medium bg-[#141414] border border-[#242424] text-zinc-400 hover:text-white hover:border-zinc-600 shrink-0 transition cursor-pointer';
 
         btn.addEventListener('click', () => {
           activeCategory = cat;
@@ -512,7 +511,18 @@
       });
     }
 
-    // 渲染 App 卡片網格
+    // 建立統一雙色線性 SVG 圖示塊
+    function createDuotoneIconTile(app) {
+      const { theme, icon } = resolveAppStyle(app);
+      const box = document.createElement('div');
+      box.className = `icon-tile icon-tile-styled ${theme} w-[56px] h-[56px] sm:w-[64px] sm:h-[64px] rounded-[17px] sm:rounded-[19px] flex items-center justify-center shrink-0 mx-auto`;
+
+      const svgHtml = ICON_SVGS[icon] || ICON_SVGS.default;
+      box.innerHTML = `<svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none">${svgHtml}</svg>`;
+      return box;
+    }
+
+    // 渲染 App 卡片網格（4 欄圖示磚）
     function renderGrid() {
       const appGrid = document.getElementById('appGrid');
       const emptyState = document.getElementById('emptyState');
@@ -532,122 +542,58 @@
 
       filtered.forEach(app => {
         const targetUrl = normalizeUrl(app.url);
-        const domainText = getShortDomain(targetUrl);
-        const catText = (app.category || '').trim();
-        const noteText = (app.note || '').trim();
 
-        // 外層卡片容器（純黑背景上的 #111111 卡片與 #262626 細框線）
-        const card = document.createElement('div');
-        card.dataset.id = app.id;
-        card.className = isSortMode
-          ? 'sort-mode-card group relative rounded-[var(--card-r)] bg-[#111111] border border-zinc-700/80 transition'
-          : 'group relative rounded-[var(--card-r)] bg-[#111111] hover:bg-[#18181b] border border-[#262626] hover:border-zinc-600 transition';
+        const wrapper = document.createElement('div');
+        wrapper.dataset.id = app.id;
+        wrapper.className = isSortModeClass();
 
-        // 主體為標準語意化 <a> 超連結；排序模式下暫停跳轉，整張卡片任意位置皆可直接拖曳
+        function isSortModeClass() {
+          return isEditMode
+            ? 'sort-mode-card app-tile relative flex flex-col items-center'
+            : 'app-tile relative flex flex-col items-center';
+        }
+
         const link = document.createElement('a');
         link.href = targetUrl;
         link.target = 'hub_' + String(app.id || 'app').replace(/[^a-zA-Z0-9_]/g, '_');
         link.rel = 'noopener noreferrer';
         link.draggable = false;
-        link.className = isSortMode
-          ? 'flex items-center gap-3 sm:gap-4 py-3.5 sm:py-4 pl-3.5 sm:pl-4 pr-22 min-h-[72px] sm:min-h-[84px] rounded-[var(--card-r)] pointer-events-none select-none'
-          : 'flex items-center gap-3 sm:gap-4 py-3.5 sm:py-4 pl-3.5 sm:pl-4 pr-20 sm:pr-24 min-h-[72px] sm:min-h-[84px] rounded-[var(--card-r)] focus:outline-none focus:ring-2 focus:ring-zinc-600';
+        link.className = isEditMode
+          ? 'w-full flex flex-col items-center gap-2 select-none pointer-events-none'
+          : 'w-full flex flex-col items-center gap-2 rounded-2xl focus:outline-none focus:ring-1 focus:ring-zinc-600';
 
-        // 左側：自動抓取的網站真實 Icon
-        const iconEl = createAppIconElement(app);
-        link.appendChild(iconEl);
+        const iconBox = createDuotoneIconTile(app);
+        link.appendChild(iconBox);
 
-        // 中間：App 名稱 + 分類 / 備註 / 網域
-        const infoDiv = document.createElement('div');
-        infoDiv.className = 'min-w-0 flex-1';
+        const label = document.createElement('div');
+        label.className = 'w-full text-center text-[11px] sm:text-xs font-medium text-zinc-300 truncate px-0.5 leading-tight';
+        label.textContent = app.name;
+        link.appendChild(label);
 
-        const titleEl = document.createElement('div');
-        titleEl.className = 'text-[15px] sm:text-base font-semibold text-zinc-100 group-hover:text-white truncate leading-snug';
-        titleEl.textContent = app.name;
+        wrapper.appendChild(link);
 
-        const metaParts = [];
-        if (catText) metaParts.push(catText);
-        if (noteText) metaParts.push(noteText);
-        metaParts.push(domainText);
-
-        const subEl = document.createElement('div');
-        subEl.className = 'text-xs text-zinc-500 truncate mt-0.5';
-        subEl.textContent = metaParts.join(' · ');
-
-        infoDiv.appendChild(titleEl);
-        infoDiv.appendChild(subEl);
-        link.appendChild(infoDiv);
-
-        card.appendChild(link);
-
-        if (isSortMode) {
-          // 排序模式右側提供「↑ / ↓」快速調整順序按鈕（同時仍支援整張卡片拖曳排序）
-          const sortActions = document.createElement('div');
-          sortActions.className = 'absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 flex items-center gap-1';
-
-          const moveIdx = apps.findIndex(a => a.id === app.id);
-          const upBtn = document.createElement('button');
-          upBtn.type = 'button';
-          upBtn.textContent = '↑';
-          upBtn.title = '往前移動';
-          upBtn.disabled = moveIdx <= 0;
-          upBtn.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-30 text-sm font-bold flex items-center justify-center cursor-pointer';
-          upBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            moveApp(app.id, -1);
-          });
-
-          const downBtn = document.createElement('button');
-          downBtn.type = 'button';
-          downBtn.textContent = '↓';
-          downBtn.title = '往後移動';
-          downBtn.disabled = moveIdx === -1 || moveIdx >= apps.length - 1;
-          downBtn.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white disabled:opacity-30 text-sm font-bold flex items-center justify-center cursor-pointer';
-          downBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            moveApp(app.id, 1);
-          });
-
-          sortActions.appendChild(upBtn);
-          sortActions.appendChild(downBtn);
-          card.appendChild(sortActions);
-        } else {
-          // 正常模式右側獨立圖示操作按鈕列（節省橫向空間，避免網址過早截斷）
-          const actionsDiv = document.createElement('div');
-          actionsDiv.className = 'absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 sm:gap-1';
-
-          const editBtn = document.createElement('button');
-          editBtn.type = 'button';
-          editBtn.title = '編輯';
-          editBtn.setAttribute('aria-label', '編輯');
-          editBtn.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-          editBtn.className = 'w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-800 active:bg-zinc-700 transition cursor-pointer';
-          editBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
+        // 管理／編輯模式下，點擊卡片可直接編輯，右上角顯示刪除徽章，也可直接拖曳排序
+        if (isEditMode) {
+          wrapper.addEventListener('click', (e) => {
+            if (e.target.closest('.tile-del-btn')) return;
             openEditModal(app.id);
           });
 
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.title = '刪除';
-          delBtn.setAttribute('aria-label', '刪除');
-          delBtn.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
-          delBtn.className = 'w-8 h-8 rounded-lg flex items-center justify-center text-zinc-600 hover:text-rose-400 hover:bg-zinc-800 active:bg-zinc-700 transition cursor-pointer';
-          delBtn.addEventListener('click', (e) => {
+          const delBadge = document.createElement('button');
+          delBadge.type = 'button';
+          delBadge.title = '刪除';
+          delBadge.setAttribute('aria-label', '刪除');
+          delBadge.className = 'tile-del-btn absolute -top-1.5 right-0.5 sm:right-2 w-5 h-5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300 hover:bg-rose-600 hover:border-rose-500 hover:text-white flex items-center justify-center text-xs leading-none cursor-pointer transition';
+          delBadge.textContent = '×';
+          delBadge.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             openDeleteConfirm(app.id);
           });
-
-          actionsDiv.appendChild(editBtn);
-          actionsDiv.appendChild(delBtn);
-          card.appendChild(actionsDiv);
+          wrapper.appendChild(delBadge);
         }
 
-        appGrid.appendChild(card);
+        appGrid.appendChild(wrapper);
       });
     }
 
@@ -659,11 +605,13 @@
     const urlInput = document.getElementById('urlInput');
     const categoryInput = document.getElementById('categoryInput');
     const noteInput = document.getElementById('noteInput');
+    const modalDeleteBtn = document.getElementById('modalDeleteBtn');
 
     function openAddModal() {
       document.getElementById('modalTitle').textContent = '新增 App';
       editIdInput.value = '';
       appForm.reset();
+      modalDeleteBtn.classList.add('hidden');
       if (activeCategory !== '全部') {
         categoryInput.value = activeCategory;
       }
@@ -681,6 +629,11 @@
       urlInput.value = app.url || '';
       categoryInput.value = app.category || '';
       noteInput.value = app.note || '';
+      modalDeleteBtn.classList.remove('hidden');
+      modalDeleteBtn.onclick = () => {
+        closeModal();
+        openDeleteConfirm(app.id);
+      };
       appModal.classList.remove('hidden');
       appModal.classList.add('flex');
     }
@@ -690,7 +643,6 @@
       appModal.classList.remove('flex');
     }
 
-    // 處理表單送出（新增或更新）
     async function handleFormSubmit(e) {
       if (e) e.preventDefault();
 
@@ -728,7 +680,6 @@
         }
       }
 
-      // 離線備援
       if (id) {
         const idx = apps.findIndex(a => a.id === id);
         if (idx !== -1) apps[idx] = { id: docId, ...itemData };
@@ -742,7 +693,7 @@
 
     appForm.addEventListener('submit', handleFormSubmit);
 
-    // ================= 拖曳排序（支援滑鼠與觸控，並同步至 Firestore） =================
+    // ================= 拖曳排序 =================
     async function persistOrder() {
       apps.forEach((app, idx) => {
         app.order = idx;
@@ -769,12 +720,12 @@
       if (!appGrid || typeof window.Sortable === 'undefined') return;
 
       sortableInstance = window.Sortable.create(appGrid, {
-        disabled: !isSortMode,
+        disabled: !isEditMode,
         animation: 220,
         easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
         forceFallback: true,
         fallbackOnBody: true,
-        fallbackTolerance: 3,
+        fallbackTolerance: 4,
         swapThreshold: 0.65,
         ghostClass: 'drag-ghost',
         fallbackClass: 'drag-fallback',
@@ -796,7 +747,6 @@
             });
             apps = reordered;
           } else {
-            // 僅在目前分類的原有槽位中重新排列
             const byId = new Map(apps.map((a) => [a.id, a]));
             const orderedSet = new Set(orderedIds);
             let cursor = 0;
@@ -808,35 +758,25 @@
       });
     }
 
-    function moveApp(id, delta) {
-      const idx = apps.findIndex(a => a.id === id);
-      if (idx === -1) return;
-      const target = idx + delta;
-      if (target < 0 || target >= apps.length) return;
-      const temp = apps[idx];
-      apps[idx] = apps[target];
-      apps[target] = temp;
-      if (navigator.vibrate) navigator.vibrate(8);
-      renderGrid();
-      persistOrder();
-    }
-
-    function toggleSortMode() {
-      isSortMode = !isSortMode;
+    function toggleEditMode() {
+      isEditMode = !isEditMode;
       if (sortableInstance) {
-        sortableInstance.option('disabled', !isSortMode);
+        sortableInstance.option('disabled', !isEditMode);
       }
-      const btn = document.getElementById('sortModeBtn');
-      if (btn) {
-        btn.textContent = isSortMode ? '完成' : '排序';
-        btn.className = isSortMode
-          ? 'px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer'
-          : 'px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-[#111111] border border-[#262626] text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900 text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer';
+      const btn = document.getElementById('editModeBtn');
+      const text = document.getElementById('editModeText');
+      if (btn && text) {
+        if (isEditMode) {
+          btn.className = 'h-8 px-3 rounded-full bg-white text-black text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition';
+          text.classList.remove('hidden');
+        } else {
+          btn.className = 'pill-btn h-8 px-2.5 rounded-full text-xs font-medium flex items-center justify-center gap-1 cursor-pointer';
+          text.classList.add('hidden');
+        }
       }
       renderGrid();
     }
 
-    // 自訂刪除確認視窗（不使用原生 confirm()）
     function openDeleteConfirm(id) {
       const app = apps.find(a => a.id === id);
       if (!app) return;
@@ -880,9 +820,9 @@
       };
     }
 
-    // 綁定按鈕事件
-    document.getElementById('sortModeBtn').addEventListener('click', toggleSortMode);
+    document.getElementById('editModeBtn').addEventListener('click', toggleEditMode);
     document.getElementById('refreshBtn').addEventListener('click', () => {
+      setSyncStatus('同步中...', 'neutral');
       window.location.reload();
     });
     document.getElementById('openAddBtn').addEventListener('click', openAddModal);
@@ -894,7 +834,6 @@
       if (e.target === appModal) closeModal();
     });
 
-    // ESC 鍵關閉彈窗
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeModal();
@@ -916,7 +855,6 @@
       });
     }
 
-    // 初始化：先顯示本地快取，再監聽 Firestore 即時同步
     function init() {
       initSortable();
 
