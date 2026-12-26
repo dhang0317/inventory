@@ -38,7 +38,7 @@
             android:paddingRight="11dp"
             android:paddingBottom="4dp"
             android:text="+ 新增"
-            android:textColor="#FFD4D4D8"
+            android:textColor="#FFF4F4F5"
             android:textSize="11sp" />
 
         <TextView
@@ -51,7 +51,7 @@
             android:paddingRight="11dp"
             android:paddingBottom="4dp"
             android:text="↻ 同步"
-            android:textColor="#FFD4D4D8"
+            android:textColor="#FFF4F4F5"
             android:textSize="11sp" />
     </LinearLayout>
 
